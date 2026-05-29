@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EEG/Admin | Match คน+รถ</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="db.js"></script>
+<style>
+  body{font-family:'Sarabun',sans-serif;background:#f7f8fb}
+  .selected-card{background:#ecfdf5!important;border-color:#6ee7b7!important}
+  .conflict-card{background:#fef2f2!important;border-color:#fca5a5!important}
+  .driver-avatar{background:linear-gradient(135deg,#6366f1,#8b5cf6)}
+</style>
+</head>
+<body class="text-slate-800">
+
+<!-- 🔐 Auth Gate Overlay -->
+<div id="auth-gate" class="fixed inset-0 bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500 z-[100] grid place-items-center p-4">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+    <div class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white p-6 text-center">
+      <div class="text-5xl mb-2">🔐</div>
+      <h2 class="text-2xl font-bold">EEG / Admin Login</h2>
+      <p class="text-sm opacity-90 mt-1">เข้าใช้งานเฉพาะผู้ดูแลระบบเท่านั้น</p>
+    </div>
+    <div class="p-6 space-y-4">
+      <div class="bg-yellow-50 border border-yellow-300 rounded-lg p-3 text-xs text-yellow-900">
+        <b>⚠️ ระบบจำกัดสิทธิ์</b> — เฉพาะบัญชี <b>EEG/Admin</b> เท่านั้นที่เข้าหน้านี้ได้
+      </div>
+
+      <div>
+        <label class="text-sm font-bold text-slate-700 block mb-1">🆔 รหัสพนักงาน</label>
+        <input id="gate-id" type="text" maxlength="6" placeholder="เช่น 01905" class="w-full border-2 border-slate-200 rounded-lg px-4 py-3 text-lg font-bold tracking-wider focus:border-indigo-500 focus:outline-none">
+      </div>
+
+      <div>
+        <label class="text-sm font-bold text-slate-700 block mb-1">🔒 รหัส PIN (4 หลัก)</label>
+        <input id="gate-pin" type="password" maxlength="4" inputmode="numeric" placeholder="****" class="w-full border-2 border-slate-200 rounded-lg px-4 py-3 text-2xl font-bold tracking-[0.5em] text-center focus:border-indigo-500 focus:outline-none">
+      </div>
+
+      <div id="gate-err" class="hidden bg-rose-50 border border-rose-300 rounded-lg p-2.5 text-sm text-rose-700 text-center"></div>
+
+      <button onclick="authLogin()" class="w-full px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg text-base font-bold hover:from-indigo-700 hover:to-purple-700 shadow-lg transition">
+        🔓 เข้าสู่ระบบ EEG/Admin
+      </button>
+
+      <div class="text-center">
+        <a href="index.html" class="text-xs text-slate-500 hover:text-indigo-600">← กลับไปหน้า Login หลัก</a>
+      </div>
+
+      <div class="bg-slate-50 rounded-lg p-3 text-[10px] text-slate-500 text-center">
+        💡 ทดสอบ DEMO: <b class="text-slate-700">01905</b> / PIN <b class="text-slate-700">1905</b>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 📐 Layout: Sidebar + Main -->
+<div class="flex min-h-screen">
+
+  <!-- 🎨 SIDEBAR -->
+  <aside class="w-64 bg-gradient-to-b from-slate-900 to-slate-800 text-white flex flex-col fixed left-0 top-0 h-screen overflow-y-auto z-40">
+    <!-- Brand -->
+    <div class="px-5 py-4 border-b border-slate-700">
+      <div class="flex items-center gap-2">
+        <div class="text-2xl">🚗</div>
+        <div>
+          <div class="font-bold text-base leading-tight">VEHICLE SYSTEM</div>
+          <div class="text-[10px] text-slate-400">EEG / Admin Console</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Info -->
+    <div class="px-5 py-4 border-b border-slate-700 bg-slate-800/50">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 text-white grid place-items-center font-bold text-base" id="user-avatar">บ</div>
+        <div class="flex-1 min-w-0">
+          <div class="font-bold text-sm truncate" id="user-info">นางสาวกัญญา ดวงดี</div>
+          <div class="text-[10px] text-emerald-300" id="user-role">EEG/Admin</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Menu -->
+    <nav class="flex-1 px-3 py-4 space-y-1">
+      <div class="text-[10px] text-slate-400 uppercase font-bold px-3 mb-1">เมนูหลัก</div>
+      <a href="javascript:void(0)" onclick="goMatch();return false;" data-tab="match" class="nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm group cursor-pointer">
+        <span class="text-lg">🎯</span>
+        <span class="flex-1">Match Panel</span>
+        <span id="badge-pending" class="text-[10px] bg-orange-500 text-white px-1.5 py-0.5 rounded-full font-bold hidden">0</span>
+      </a>
+      <a href="dashboard.html" data-admin-only class="admin-only-menu flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm">
+        <span class="text-lg">📊</span>
+        <span>Dashboard</span>
+      </a>
+      <a href="javascript:void(0)" onclick="showHistory();return false;" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm cursor-pointer">
+        <span class="text-lg">📜</span>
+        <span>ดูประวัติ</span>
+      </a>
+
+      <div class="text-[10px] text-slate-400 uppercase font-bold px-3 mt-4 mb-1">จัดการข้อมูล</div>
+      <a href="master.html#vehicles" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm">
+        <span class="text-lg">🚗</span>
+        <span>ข้อมูลรถ</span>
+      </a>
+      <a href="master.html#drivers" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm">
+        <span class="text-lg">👨‍✈️</span>
+        <span>ข้อมูลคนขับ</span>
+      </a>
+      <a href="master.html#employees" data-admin-only class="admin-only-menu flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm">
+        <span class="text-lg">👥</span>
+        <span>ข้อมูลพนักงาน</span>
+      </a>
+      <a href="master.html#departments" data-admin-only class="admin-only-menu flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm">
+        <span class="text-lg">🏢</span>
+        <span>ข้อมูลแผนก</span>
+      </a>
+      <a href="master.html" data-admin-only class="admin-only-menu flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm">
+        <span class="text-lg">🗂️</span>
+        <span>Master Data (ทั้งหมด)</span>
+      </a>
+
+      <div data-admin-only class="admin-only-menu">
+        <div class="text-[10px] text-slate-400 uppercase font-bold px-3 mt-4 mb-1">ระบบ <span class="text-rose-300">(Admin)</span></div>
+        <a href="logs.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm">
+          <span class="text-lg">📋</span>
+          <span>System Logs</span>
+        </a>
+        <a href="overview.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm">
+          <span class="text-lg">📑</span>
+          <span>Overview</span>
+        </a>
+        <a href="data-flow.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm">
+          <span class="text-lg">🔄</span>
+          <span>Data Flow</span>
+        </a>
+      </div>
+    </nav>
+
+    <!-- Logout -->
+    <div class="px-3 py-4 border-t border-slate-700">
+      <button onclick="authLogout()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 transition text-sm font-bold">
+        <span class="text-lg">🚪</span>
+        <span>ออกจากระบบ</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- 📄 MAIN CONTENT -->
+  <div class="flex-1 ml-64">
+    <!-- Top Bar -->
+    <header class="bg-white border-b px-6 py-3 flex items-center justify-between sticky top-0 z-30">
+      <div>
+        <div class="text-xs text-slate-500">🎯 Match Panel</div>
+        <div class="font-bold text-lg">จับคู่ คนขับ + รถ พร้อมกัน</div>
+      </div>
+      <div class="flex items-center gap-3">
+        <!-- 📅 วันเวลาปัจจุบัน — เห็นชัด -->
+        <div class="bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200 rounded-xl px-3 py-1.5 text-right">
+          <div class="text-[10px] text-indigo-600 uppercase font-bold tracking-wider">📅 วันนี้</div>
+          <div class="text-sm font-bold text-indigo-900" id="current-date">—</div>
+          <div class="text-[10px] text-indigo-600">🕐 <span id="current-time">—</span></div>
+        </div>
+      </div>
+    </header>
+
+    <div class="bg-yellow-100 border-b border-yellow-300 px-6 py-2 text-xs text-yellow-900 text-center"><b>⚠️ DEMO MODE</b> — ข้อมูลทุกอย่างในระบบเป็นข้อมูลสมมุติเพื่อสาธิตเท่านั้น ไม่ใช่ข้อมูลจริง</div>
+
+    <div class="p-6">
+      <h1 class="text-2xl font-bold mb-1">🔗 จับคู่ คน + รถ พร้อมกัน ⭐</h1>
+      <p class="text-slate-500 mb-4">ฟีเจอร์เด่นของระบบ — เลือกทั้งคนขับและรถในจังหวะเดียว ระบบจะตรวจสอบความว่างอัตโนมัติ</p>
+
+  <!-- ╔═══════════════════════════════════════════════════════════╗ -->
+  <!-- 📥 VIEW 1: INBOX — Notification list (default visible)         -->
+  <!-- ╚═══════════════════════════════════════════════════════════╝ -->
+  <div id="view-inbox">
+    <div class="bg-white rounded-2xl shadow-sm border overflow-hidden mb-4 max-w-2xl">
+      <!-- Header -->
+      <div class="px-4 py-3 border-b flex items-center justify-between bg-white">
+        <div class="font-bold text-slate-800">EEG <span class="font-normal text-slate-500">notifications</span></div>
+        <div class="relative">
+          <span class="text-xl text-slate-400">🔔</span>
+          <span id="bell-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-rose-500 rounded-full ring-2 ring-white"></span>
+        </div>
+      </div>
+      <!-- Subheader -->
+      <div class="px-4 pt-3 pb-1">
+        <div class="text-sm text-slate-500">Incoming requests <span id="pending-count" class="text-slate-400">(0)</span></div>
+        <div class="text-[11px] text-slate-400">👆 คลิกรายการเพื่อดูรายละเอียดและจัดสรรรถ</div>
+      </div>
+      <!-- List -->
+      <div id="pending-list" class="px-4 pb-4 space-y-2 pt-2">
+        <div class="text-sm text-slate-400 text-center py-4">⏳ กำลังโหลดจาก API...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ╔═══════════════════════════════════════════════════════════╗ -->
+  <!-- 🎯 VIEW 2: MATCH — Detail + Driver/Vehicle assignment         -->
+  <!-- ╚═══════════════════════════════════════════════════════════╝ -->
+  <div id="view-match" class="hidden">
+    <!-- Back button -->
+    <button onclick="backToInbox()" class="mb-3 flex items-center gap-2 text-sm text-slate-600 hover:text-indigo-600 font-medium">
+      <span class="text-lg">←</span>
+      <span>กลับไปยัง Inbox</span>
+    </button>
+
+    <!-- Current request info -->
+    <div id="current-info" class="bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-2xl p-5 mb-4">
+      <h2 class="text-xl font-bold" id="ci-title">—</h2>
+      <div class="text-sm opacity-90 mt-1" id="ci-detail">—</div>
+      <div class="text-xs mt-2 opacity-80" id="ci-approver">—</div>
+    </div>
+
+    <!-- 🤚 Self-drive banner (แสดงเมื่อขับเอง) -->
+    <div id="self-drive-banner" class="hidden bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 rounded-2xl p-4 mb-4">
+      <div class="flex items-center gap-3">
+        <div class="text-4xl">🤚</div>
+        <div class="flex-1">
+          <div class="font-bold text-amber-900">พนักงานขอขับเอง — ไม่ต้องจัดคนขับ</div>
+          <div class="text-sm text-amber-700">EEG/Admin จัดสรรเฉพาะ <b>รถ</b> ให้พนักงานนำไปขับเอง</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Match panels -->
+    <div id="match-panels" class="grid md:grid-cols-2 gap-4">
+      <div id="driver-panel" class="bg-white rounded-2xl border p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold">👤 คนขับที่ Available</h3>
+          <span class="text-xs px-2 py-1 bg-blue-100 text-blue-700 rounded"><span id="drivers-count">0</span> คนพร้อม</span>
+        </div>
+        <input type="text" placeholder="🔍 ค้นหาคนขับ..." class="w-full border rounded-lg px-3 py-2 mb-3 text-sm">
+        <div id="drivers-list" class="space-y-2 max-h-[400px] overflow-y-auto pr-1"></div>
+      </div>
+      <div id="vehicle-panel" class="bg-white rounded-2xl border p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold">🚗 รถที่ Available</h3>
+          <span class="text-xs px-2 py-1 bg-rose-100 text-rose-700 rounded"><span id="vehicles-count">0</span> คันพร้อม</span>
+        </div>
+        <div class="flex gap-2 mb-3">
+          <select class="border rounded-lg px-2 py-2 text-sm"><option>ทุกประเภท</option><option>รถเก๋ง</option><option>รถกระบะ</option><option>รถตู้</option></select>
+          <select class="border rounded-lg px-2 py-2 text-sm"><option>ที่นั่ง ≥ 4</option><option>≥ 5</option><option>≥ 7</option><option>≥ 12</option></select>
+        </div>
+        <div id="vehicles-list" class="space-y-2 max-h-[400px] overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+
+    <!-- Confirm bar -->
+    <div class="mt-4 bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-200 rounded-2xl p-5">
+    <div class="flex items-center justify-between gap-4 flex-wrap">
+      <div class="flex-1 grid md:grid-cols-2 gap-3 min-w-[300px]">
+        <div>
+          <div class="text-xs text-slate-500">✅ คนขับที่เลือก</div>
+          <div id="picked-driver" class="font-bold text-emerald-700">— ยังไม่ได้เลือก —</div>
+        </div>
+        <div>
+          <div class="text-xs text-slate-500">✅ รถที่เลือก</div>
+          <div id="picked-vehicle" class="font-bold text-emerald-700">— ยังไม่ได้เลือก —</div>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="rejectRequest()" class="px-4 py-3 border border-rose-300 text-rose-600 rounded-lg font-bold hover:bg-rose-50">✕ ปฏิเสธ</button>
+        <button id="confirm-btn" disabled onclick="confirmMatch()" class="px-6 py-3 bg-emerald-600 text-white rounded-lg font-bold disabled:bg-slate-300 disabled:cursor-not-allowed">✓ ยืนยันการจัดสรร</button>
+      </div>
+    </div>
+    <div id="conflict-warning" class="hidden mt-3 p-3 bg-red-50 border border-red-300 rounded">
+      <div class="font-bold text-red-700">⚠️ Conflict Warning</div>
+      <div class="text-sm text-red-600 mt-1" id="conflict-msg"></div>
+    </div>
+    </div>  <!-- end confirm-bar -->
+  </div>  <!-- end view-match -->
+
+    </div>  <!-- end p-6 -->
+  </div>  <!-- end flex-1 -->
+</div>  <!-- end flex layout -->
+
+<script>
+// 🔐 Authentication Gate — ตรวจสิทธิ์ก่อนเข้าหน้า EEG/Admin
+function showGateError(msg) {
+  const e = document.getElementById('gate-err');
+  e.classList.remove('hidden');
+  e.textContent = '❌ ' + msg;
+  setTimeout(() => e.classList.add('hidden'), 4000);
+}
+
+async function authLogin() {
+  const id = document.getElementById('gate-id').value.trim().toUpperCase();
+  const pin = document.getElementById('gate-pin').value.trim();
+  if (!id || !pin) { showGateError('กรุณากรอกรหัสพนักงาน และ PIN ให้ครบ'); return; }
+
+  // 🛡️ ถ้าเป็นรหัส SEC* (รปภ.) → redirect ไปหน้า security.html
+  if (id.startsWith('SEC')) {
+    try {
+      const guards = await DB.list('security-guards');
+      const guard = guards.find(g => g.id === id);
+      if (!guard) { showGateError(`ไม่พบรหัส รปภ. ${id}`); return; }
+      if (guard.pwd !== pin) { showGateError('รหัส PIN ไม่ถูกต้อง'); return; }
+      if (!guard.active) { showGateError(`บัญชี ${id} ถูกระงับ`); return; }
+      // Save session + redirect to security page
+      localStorage.setItem('TBKK_SESSION', JSON.stringify({
+        ...guard, role: 'Security', type: 'security',
+        loginAt: new Date().toISOString()
+      }));
+      alert(`✓ Login สำเร็จ ${guard.name}\n\nหน้านี้ (EEG) ไม่ใช่หน้าของ รปภ.\nระบบจะพาไปหน้า Security Check ที่ถูกต้อง`);
+      location.href = 'security.html';
+      return;
+    } catch (e) { showGateError('โหลด API ไม่ได้: ' + e.message); return; }
+  }
+
+  try {
+    const employees = await DB.list('employees');
+    const emp = employees.find(e => e.id === id);
+    if (!emp) { showGateError(`ไม่พบรหัสพนักงาน ${id}`); return; }
+    if (emp.pwd !== pin) { showGateError('รหัส PIN ไม่ถูกต้อง'); return; }
+    // ✅ ตรวจสิทธิ์ EEG/Admin หรือ EEG Staff เท่านั้น
+    const isAdmin = emp.role === 'EEG/Admin' || emp.role === 'EEG-Admin' || emp.type === 'admin' || emp.type === 'eeg';
+    if (!isAdmin) {
+      showGateError(`บัญชีนี้ไม่มีสิทธิ์เข้าหน้า EEG (Role: ${emp.role || emp.type})`);
+      return;
+    }
+    // เก็บ Session
+    const session = { ...emp, loginAt: new Date().toISOString(), gate: 'eeg' };
+    localStorage.setItem('TBKK_SESSION', JSON.stringify(session));
+    grantAccess(emp);
+  } catch (e) {
+    showGateError('โหลด API ไม่ได้: ' + e.message);
+  }
+}
+
+// 👤 Global current user (เพื่อใช้ตรวจสิทธิ์)
+let currentUser = null;
+
+function grantAccess(emp) {
+  currentUser = emp;
+  document.getElementById('auth-gate').style.display = 'none';
+  // อัปเดต Sidebar user info
+  const initial = emp.name.replace(/^(นาย|นางสาว|นาง)/, '').charAt(0);
+  document.getElementById('user-avatar').textContent = initial;
+  document.getElementById('user-info').textContent = emp.name;
+  const roleEl = document.getElementById('user-role');
+  const isSupAdmin = emp.type === 'admin';
+  if (roleEl) {
+    roleEl.textContent = isSupAdmin ? `👑 ${emp.position || 'Super Admin'}` : `🚗 ${emp.position || 'EEG Staff'}`;
+  }
+
+  // 🔐 Role-Based Access Control: ซ่อนเมนู Admin-Only สำหรับ EEG Staff
+  document.querySelectorAll('.admin-only-menu').forEach(el => {
+    if (isSupAdmin) {
+      el.classList.remove('hidden');
+    } else {
+      el.classList.add('hidden');
+    }
+  });
+
+  // เปลี่ยน Avatar background ตาม role
+  const avatarEl = document.getElementById('user-avatar');
+  if (avatarEl) {
+    avatarEl.className = 'w-10 h-10 rounded-full text-white grid place-items-center font-bold text-base ' +
+      (isSupAdmin ? 'bg-gradient-to-br from-pink-500 to-purple-500' : 'bg-gradient-to-br from-emerald-400 to-teal-500');
+  }
+
+  // 📅 วันเวลาปัจจุบัน — อัปเดตทุกวินาที
+  updateClock();
+  setInterval(updateClock, 1000);
+  // เริ่มโหลดข้อมูล
+  loadDataFromAPI();
+}
+
+// 🕐 แสดงนาฬิกาเรียลไทม์
+function updateClock() {
+  const d = new Date();
+  const dateEl = document.getElementById('current-date');
+  const timeEl = document.getElementById('current-time');
+  if (dateEl) {
+    // วัน เดือน ปี (พ.ศ.) — เช่น "ศุกร์ที่ 29 พ.ค. 2569"
+    const days = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสฯ','ศุกร์','เสาร์'];
+    const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+    dateEl.textContent = `${days[d.getDay()]}ที่ ${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear() + 543}`;
+  }
+  if (timeEl) {
+    timeEl.textContent = d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+}
+
+// 🎯 กลับไปที่ Match Panel (Inbox)
+function goMatch() {
+  document.getElementById('view-match').classList.add('hidden');
+  document.getElementById('view-inbox').classList.remove('hidden');
+  // คืน Header กลับเป็น Inbox
+  const card = document.querySelector('#view-inbox > div');
+  if (card) {
+    const header = card.querySelector('.px-4.py-3');
+    if (header) header.innerHTML = `<div class="font-bold text-slate-800">EEG <span class="font-normal text-slate-500">notifications</span></div>
+      <div class="relative">
+        <span class="text-xl text-slate-400">🔔</span>
+        <span id="bell-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-rose-500 rounded-full ring-2 ring-white"></span>
+      </div>`;
+    const sub = card.querySelector('.px-4.pt-3.pb-1');
+    if (sub) sub.innerHTML = `<div class="text-sm text-slate-500">Incoming requests <span id="pending-count" class="text-slate-400">(0)</span></div>
+      <div class="text-[11px] text-slate-400">👆 คลิกรายการเพื่อดูรายละเอียดและจัดสรรรถ</div>`;
+  }
+  renderPendingList();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// 📜 ดูประวัติคำขอที่เสร็จแล้ว
+async function showHistory() {
+  try {
+    // เปิด Inbox view (ใช้พื้นที่เดียวกัน)
+    document.getElementById('view-match').classList.add('hidden');
+    document.getElementById('view-inbox').classList.remove('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    const list = document.getElementById('pending-list');
+    if (!list) { alert('ไม่พบ pending-list'); return; }
+    list.innerHTML = '<div class="text-sm text-slate-400 text-center py-6">⏳ กำลังโหลดประวัติ...</div>';
+
+    // เปลี่ยน header เป็นโหมดประวัติ
+    const card = document.querySelector('#view-inbox > div');
+    if (card) {
+      const header = card.querySelector('.px-4.py-3');
+      if (header) header.innerHTML = `<div class="font-bold text-slate-800">📜 <span class="font-normal text-slate-500">ประวัติคำขอ</span></div>
+        <button onclick="goMatch()" class="text-xs text-indigo-600 hover:bg-indigo-50 px-2 py-1 rounded font-bold">↩ กลับ Inbox</button>`;
+      const sub = card.querySelector('.px-4.pt-3.pb-1');
+      if (sub) sub.innerHTML = `<div class="text-sm text-slate-500">คำขอที่ดำเนินการแล้ว <span id="pending-count" class="text-slate-400">(0)</span></div>`;
+    }
+
+    const requests = await DB.list('offsite-requests');
+    const done = (requests || []).filter(r => ['Assigned','CheckedOut','CheckedIn','Done','Rejected'].includes(r.status));
+    // เรียงใหม่ตามวันที่อัปเดต/ID
+    done.sort((a,b) => (b.assigned_at||b.approved_at||'').localeCompare(a.assigned_at||a.approved_at||''));
+
+    document.getElementById('pending-count').textContent = `(${done.length})`;
+
+    if (done.length === 0) {
+      list.innerHTML = '<div class="text-sm text-slate-400 text-center py-6">📭 ยังไม่มีประวัติ</div>';
+      return;
+    }
+
+    list.innerHTML = done.map(r => {
+      const requester = (allEmployees || []).find(e => e.id === r.requester_id);
+      const reqName = requester?.name || r.requester_name || '-';
+      const statusBadge = {
+        Assigned: '<span class="text-[10px] font-bold px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full">✓ จัดสรรแล้ว</span>',
+        CheckedOut: '<span class="text-[10px] font-bold px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-full">🚗 ออกแล้ว</span>',
+        CheckedIn: '<span class="text-[10px] font-bold px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-200 rounded-full">🏁 กลับแล้ว</span>',
+        Done: '<span class="text-[10px] font-bold px-2 py-0.5 bg-slate-50 text-slate-700 border border-slate-200 rounded-full">✓ เสร็จสิ้น</span>',
+        Rejected: '<span class="text-[10px] font-bold px-2 py-0.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-full">✕ ปฏิเสธ</span>'
+      }[r.status] || `<span class="text-[10px] px-2 py-0.5 bg-slate-100 rounded-full">${r.status}</span>`;
+      return `<div class="w-full text-left border border-slate-200 rounded-xl p-3 bg-slate-50/50">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="font-bold text-slate-900 truncate">#${r.request_id}</div>
+            <div class="text-sm text-slate-600 truncate">${reqName} <span class="text-slate-400">(${r.requester_id})</span></div>
+          </div>
+          ${statusBadge}
+        </div>
+        <div class="mt-2 flex items-center gap-2 text-[11px] text-slate-500">
+          <span>📍 ${r.destination || '-'}</span>
+          <span>·</span>
+          <span>🚗 ${r.assigned_vehicle_code || '-'}</span>
+          <span>·</span>
+          <span>👨‍✈️ ${r.assigned_driver_id || '-'}</span>
+        </div>
+      </div>`;
+    }).join('');
+  } catch (e) {
+    console.error('History error:', e);
+    alert('โหลดประวัติไม่ได้: ' + e.message);
+  }
+}
+
+function authLogout() {
+  if (!confirm('ยืนยันออกจากระบบ?')) return;
+  localStorage.removeItem('TBKK_SESSION');
+  location.reload();
+}
+
+// ตรวจ Session ที่บันทึกไว้ (ถ้ามีและเป็น Admin ให้ผ่านเลย)
+function checkExistingSession() {
+  const raw = localStorage.getItem('TBKK_SESSION');
+  if (!raw) return false;
+  try {
+    const s = JSON.parse(raw);
+    const isAdmin = s.role === 'EEG/Admin' || s.role === 'EEG-Admin' || s.type === 'admin';
+    if (isAdmin) {
+      grantAccess(s);
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
+// Enter key submit
+document.addEventListener('DOMContentLoaded', () => {
+  ['gate-id', 'gate-pin'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('keypress', (e) => { if (e.key === 'Enter') authLogin(); });
+  });
+  // เริ่มตรวจ session
+  if (!checkExistingSession()) {
+    // ถ้าไม่มี session → focus ที่ช่องรหัสพนักงาน
+    setTimeout(() => document.getElementById('gate-id').focus(), 100);
+  }
+});
+
+// 📡 ดึงจาก API
+let drivers = [], vehicles = [], pendingRequests = [], allEmployees = [];
+let currentReq = null;  // คำขอที่กำลังจัดสรรอยู่
+let pd=null, pv=null;
+
+async function loadDataFromAPI() {
+  try {
+    console.log('📡 Loading from API...');
+    const [driverData, vehicleData, vehicleTypes, requests, employees] = await Promise.all([
+      DB.list('drivers'),
+      DB.list('vehicles'),
+      DB.list('vehicle-types'),
+      DB.list('offsite-requests'),
+      DB.list('employees')
+    ]);
+    allEmployees = employees;
+
+    // 🚗 หารถ + คนขับที่ถูก "จองไปแล้ว" (ใช้ในงาน Assigned/CheckedOut)
+    const busyVehicles = new Set();
+    const busyDrivers = new Set();
+    (requests || []).forEach(r => {
+      if (['Assigned','CheckedOut','InProgress'].includes(r.status)) {
+        if (r.assigned_vehicle_code) busyVehicles.add(r.assigned_vehicle_code);
+        if (r.assigned_driver_id && r.assigned_driver_id !== 'SELF') busyDrivers.add(r.assigned_driver_id);
+      }
+    });
+
+    // ✅ คนขับ: เฉพาะคนที่ active และไม่ติดงาน
+    drivers = driverData
+      .filter(d => d.active !== false && !busyDrivers.has(d.id))
+      .map(d => ({
+        id: d.id, name: d.name, nick: d.nickname, phone: d.phone,
+        initial: d.name.replace(/^(นาย|นางสาว|นาง)/, '').charAt(0),
+        conflict: null
+      }));
+
+    // ✅ รถ: เฉพาะคันที่ "พร้อมใช้" และไม่ติดงาน
+    vehicles = vehicleData
+      .filter(v => v.status === 'พร้อมใช้' && !busyVehicles.has(v.plate) && !busyVehicles.has(v.code))
+      .map(v => {
+        const t = vehicleTypes.find(t => t.code === v.typeCode);
+        return {
+          plate: v.plate, province: v.province, brand: v.brand,
+          type: t?.name || 'อื่นๆ', seats: v.seats,
+          status: v.status, conflict: null
+        };
+      });
+
+    // ดึงเฉพาะคำขอที่ Approved (รอจัดสรร) หรือ InProgress
+    pendingRequests = (requests || []).filter(r =>
+      r.status === 'Approved' || r.status === 'InProgress'
+    );
+    renderPendingList();
+    // ❌ ไม่เลือกใบแรกอัตโนมัติ — รอ user คลิก
+    renderDrivers();
+    renderVehicles();
+    console.log(`✓ Loaded: ${drivers.length} drivers, ${vehicles.length} vehicles, ${pendingRequests.length} pending`);
+  } catch (e) {
+    console.error('API load failed', e);
+    document.getElementById('pending-list').innerHTML = `<div class="text-rose-500 text-sm col-span-3 text-center py-4">❌ โหลด API ไม่ได้: ${e.message}</div>`;
+  }
+}
+
+function renderPendingList() {
+  document.getElementById('pending-count').textContent = `(${pendingRequests.length})`;
+  // Update sidebar badge + bell dot
+  const badge = document.getElementById('badge-pending');
+  const bellDot = document.getElementById('bell-dot');
+  if (badge) {
+    if (pendingRequests.length > 0) {
+      badge.textContent = pendingRequests.length;
+      badge.classList.remove('hidden');
+      bellDot?.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+      bellDot?.classList.add('hidden');
+    }
+  }
+  if (pendingRequests.length === 0) {
+    document.getElementById('pending-list').innerHTML = '<div class="text-sm text-slate-400 text-center py-6">📭 No incoming requests</div>';
+    return;
+  }
+  document.getElementById('pending-list').innerHTML = pendingRequests.map(r => {
+    const isActive = currentReq?.request_id === r.request_id;
+    const requester = allEmployees.find(e => e.id === r.requester_id);
+    const reqName = requester ? requester.name : (r.requester_name || '-');
+    const isSelf = r.driver_option === 'self' || r.driver_option === 'Self';
+
+    // Active = selected (shown blue border + light blue bg, red dot still on right)
+    const cardCls = isActive
+      ? 'border-2 border-indigo-400 bg-indigo-50/40 ring-2 ring-indigo-100'
+      : 'border border-slate-200 hover:border-indigo-300 hover:bg-slate-50';
+
+    // 📅 จัดรูปแบบวันที่
+    const startDt = r.start_datetime || '';
+    const endDt = r.end_datetime || '';
+    const dateOnly = startDt.split(' ')[0] || startDt.slice(0, 10) || '-';
+    const startTime = startDt.split(' ')[1] || startDt.slice(11, 16) || '';
+    const endTime = endDt.split(' ')[1] || endDt.slice(11, 16) || '';
+    // ตรวจว่าเป็นวันนี้ / พรุ่งนี้
+    const today = new Date();
+    const tToday = `${String(today.getDate()).padStart(2,'0')}/${String(today.getMonth()+1).padStart(2,'0')}/${today.getFullYear()}`;
+    const tTodayISO = today.toISOString().slice(0,10);
+    today.setDate(today.getDate() + 1);
+    const tTomorrow = `${String(today.getDate()).padStart(2,'0')}/${String(today.getMonth()+1).padStart(2,'0')}/${today.getFullYear()}`;
+    const tTomorrowISO = today.toISOString().slice(0,10);
+    let dateBadge = '';
+    if (dateOnly === tToday || dateOnly === tTodayISO) {
+      dateBadge = '<span class="text-[10px] font-bold px-1.5 py-0.5 bg-red-100 text-red-700 rounded-full">วันนี้</span>';
+    } else if (dateOnly === tTomorrow || dateOnly === tTomorrowISO) {
+      dateBadge = '<span class="text-[10px] font-bold px-1.5 py-0.5 bg-amber-100 text-amber-700 rounded-full">พรุ่งนี้</span>';
+    }
+
+    return `<button onclick="selectReq('${r.request_id}')" class="w-full text-left ${cardCls} rounded-xl p-3 transition relative">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div class="font-bold text-slate-900 truncate">#${r.request_id}</div>
+          <div class="text-sm text-slate-600 truncate">${reqName} <span class="text-slate-400">(${r.requester_id})</span></div>
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <span class="text-[10px] font-bold px-2 py-0.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-full">Waiting for action</span>
+          <span class="w-2 h-2 bg-rose-500 rounded-full"></span>
+        </div>
+      </div>
+      <!-- 📅 วันที่เดินทาง -->
+      <div class="mt-2 flex items-center gap-2 text-[11px] bg-indigo-50 border border-indigo-200 rounded-lg px-2 py-1">
+        <span class="text-indigo-700">📅</span>
+        <span class="font-bold text-indigo-800">${dateOnly}</span>
+        ${startTime ? `<span class="text-indigo-600">🕐 ${startTime}${endTime ? ` → ${endTime}` : ''}</span>` : ''}
+        ${dateBadge}
+      </div>
+      <div class="mt-2 flex items-center gap-2 text-[11px] text-slate-500 flex-wrap">
+        <span>📍 ${r.destination || '-'}</span>
+        <span>·</span>
+        <span>${isSelf ? '🤚 ขับเอง' : '👨‍✈️ ให้คนขับ'}</span>
+        <span>·</span>
+        <span>👥 ${(r.passengers||[]).length} คน</span>
+      </div>
+    </button>`;
+  }).join('');
+}
+
+function selectReq(id) {
+  const r = pendingRequests.find(x => x.request_id === id);
+  if (!r) return;
+  currentReq = r;
+  pd = null; pv = null;
+
+  // 🎯 Switch View: Inbox → Match
+  document.getElementById('view-inbox').classList.add('hidden');
+  document.getElementById('view-match').classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // Lookup variables
+  const requester = allEmployees.find(e => e.id === r.requester_id);
+  const reqName = requester?.name || r.requester_name || '-';
+  const passengerCount = (r.passengers || []).length;
+  const isSelf = r.driver_option === 'self' || r.driver_option === 'Self';
+
+  // Update header
+  document.getElementById('current-info').classList.remove('hidden');
+  document.getElementById('ci-title').textContent = `#${r.request_id} · ${reqName} (${r.dept || '-'})`;
+  document.getElementById('ci-detail').textContent = `🗓️ ${r.start_datetime||''} → ${r.end_datetime||''} · 📍 ${r.destination||'-'} · 👥 ${passengerCount} คน · ${isSelf?'🤚 ขับเอง':'👨‍✈️ ให้หาคนขับ'}`;
+  document.getElementById('ci-approver').textContent = r.approved_by ? `✓ หัวหน้าอนุมัติแล้ว: ${r.approved_by} · ${(r.approved_at||'').slice(0,16)} (FCFS)` : '';
+
+  // 🤚 ถ้าขับเอง: ซ่อน Driver panel + แสดง banner + เหลือ Vehicle panel เดียว
+  const driverPanel = document.getElementById('driver-panel');
+  const matchPanels = document.getElementById('match-panels');
+  const banner = document.getElementById('self-drive-banner');
+  if (isSelf) {
+    driverPanel.classList.add('hidden');
+    banner.classList.remove('hidden');
+    matchPanels.className = 'grid grid-cols-1 gap-4';  // เหลือคอลัมน์เดียว
+    pd = { id: 'SELF', name: reqName, nick: '(ขับเอง)' };  // auto-set
+  } else {
+    driverPanel.classList.remove('hidden');
+    banner.classList.add('hidden');
+    matchPanels.className = 'grid md:grid-cols-2 gap-4';
+  }
+
+  renderPendingList();
+  renderDrivers();
+  renderVehicles();
+  update();
+}
+
+// 🔙 กลับไปหน้า Inbox
+function backToInbox() {
+  document.getElementById('view-match').classList.add('hidden');
+  document.getElementById('view-inbox').classList.remove('hidden');
+  currentReq = null;
+  pd = null; pv = null;
+  renderPendingList();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderDrivers(){
+  const cntEl = document.getElementById('drivers-count');
+  if (cntEl) cntEl.textContent = drivers.length;
+  if (drivers.length === 0) {
+    document.getElementById('drivers-list').innerHTML = '<div class="text-center text-slate-400 py-6 text-sm">📭 ไม่มีคนขับว่าง — คนขับทุกคนติดงานหรือพักงาน</div>';
+    return;
+  }
+  document.getElementById('drivers-list').innerHTML = drivers.map(d=>{
+    const sel = pd?.id===d.id;
+    const cls = sel?'selected-card':'';
+    return `<div class="border-2 rounded-lg p-3 cursor-pointer hover:bg-slate-50 ${cls}" onclick="pickD('${d.id}')">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-full driver-avatar text-white font-bold grid place-items-center">${d.initial}</div>
+        <div class="flex-1 min-w-0"><div class="font-bold truncate">${d.name}</div><div class="text-xs text-slate-500">${d.nick || ''} · 📱 ${d.phone}</div></div>
+        ${sel?'<span class="text-green-600 font-bold">✓</span>':'<span class="text-xs text-indigo-600">→</span>'}
+      </div>
+    </div>`;
+  }).join('');
+}
+function renderVehicles(){
+  const cntEl = document.getElementById('vehicles-count');
+  if (cntEl) cntEl.textContent = vehicles.length;
+  if (vehicles.length === 0) {
+    document.getElementById('vehicles-list').innerHTML = '<div class="text-center text-slate-400 py-6 text-sm">📭 ไม่มีรถว่าง — รถทุกคันติดงานหรือซ่อม</div>';
+    return;
+  }
+  document.getElementById('vehicles-list').innerHTML = vehicles.map(v=>{
+    const sel = pv?.plate===v.plate;
+    const cls = sel?'selected-card':'';
+    return `<div class="border-2 rounded-lg p-3 cursor-pointer hover:bg-slate-50 ${cls}" onclick="pickV('${v.plate}')">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded bg-rose-100 grid place-items-center text-2xl">🚗</div>
+        <div class="flex-1 min-w-0"><div class="font-bold truncate">${v.plate} ${v.province?`<span class="text-xs text-slate-500 font-normal">(${v.province})</span>`:''}</div><div class="text-xs text-slate-500">${v.brand} · ${v.type} · ${v.seats} ที่นั่ง</div></div>
+        ${sel?'<span class="text-green-600 font-bold">✓</span>':'<span class="text-xs text-rose-600">→</span>'}
+      </div>
+    </div>`;
+  }).join('');
+}
+function pickD(id){
+  const d=drivers.find(x=>x.id===id);
+  if(!d) return;
+  pd=d; renderDrivers(); update();
+}
+function pickV(p){
+  const v=vehicles.find(x=>x.plate===p);
+  if(!v) return;
+  pv=v; renderVehicles(); update();
+}
+function showW(m){
+  const w=document.getElementById('conflict-warning');
+  w.classList.remove('hidden');
+  document.getElementById('conflict-msg').textContent=m;
+  setTimeout(()=>w.classList.add('hidden'),4000);
+}
+function update(){
+  const isSelf = currentReq && (currentReq.driver_option === 'self' || currentReq.driver_option === 'Self');
+  document.getElementById('picked-driver').textContent = pd ? `${pd.name}${pd.nick?` (${pd.nick})`:''}` : (isSelf?'🤚 พนักงานขับเอง':'— ยังไม่ได้เลือก —');
+  document.getElementById('picked-vehicle').textContent = pv?`${pv.plate} · ${pv.brand}`:'— ยังไม่ได้เลือก —';
+  // ถ้าขับเอง: ต้องการแค่ vehicle, ถ้าไม่ขับเอง: ต้องการทั้ง driver และ vehicle
+  document.getElementById('confirm-btn').disabled = isSelf ? !pv : !(pd && pv);
+}
+async function confirmMatch(){
+  if (!currentReq) { alert('ไม่พบคำขอ'); return; }
+  const isSelf = currentReq.driver_option === 'self' || currentReq.driver_option === 'Self';
+  const msg = isSelf
+    ? `ยืนยันจัดสรรรถให้พนักงานขับเอง?\n\nคำขอ: #${currentReq.request_id}\nรถ: ${pv.plate}\n(ไม่ต้องจัดคนขับ - พนักงานขับเอง)`
+    : `ยืนยันจัดสรร?\n\nคำขอ: #${currentReq.request_id}\nคนขับ: ${pd.name}\nรถ: ${pv.plate}`;
+  if (!confirm(msg)) return;
+  try {
+    await DB.update('offsite-requests', currentReq.request_id, {
+      ...currentReq,
+      status: 'Assigned',
+      assigned_driver_id: isSelf ? 'SELF' : pd.id,
+      assigned_vehicle_code: pv.plate,
+      assigned_by: '01905',
+      assigned_at: new Date().toISOString()
+    });
+    alert(`✓ จัดสรรสำเร็จ!\n\nคำขอ: #${currentReq.request_id}\n${isSelf?'🤚 พนักงานขับเอง':`คนขับ: ${pd.name}`}\nรถ: ${pv.plate}\n\nระบบส่งแจ้งเตือนพนักงานและ รปภ. แล้ว`);
+    // ลบออกจาก list และกลับไป inbox
+    pendingRequests = pendingRequests.filter(r => r.request_id !== currentReq.request_id);
+    backToInbox();
+  } catch (e) {
+    alert('❌ Error: ' + e.message);
+  }
+}
+async function rejectRequest(){
+  if (!currentReq) { alert('ไม่พบคำขอ'); return; }
+  const reason = prompt('เหตุผลปฏิเสธคำขอ:');
+  if (!reason) return;
+  try {
+    await DB.update('offsite-requests', currentReq.request_id, {
+      ...currentReq, status: 'Rejected', reject_reason: reason
+    });
+    alert(`✕ ปฏิเสธคำขอ\nเหตุผล: ${reason}`);
+    pendingRequests = pendingRequests.filter(r => r.request_id !== currentReq.request_id);
+    backToInbox();
+  } catch (e) {
+    alert('❌ Error: ' + e.message);
+  }
+}
+// loadDataFromAPI() จะถูกเรียกหลังจากผ่าน Auth Gate (ใน grantAccess)
+</script>
+
+</body>
+</html>

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>การดึงข้อมูล (Data Flow) | นำเสนออาจารย์</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="db.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  body{font-family:'Sarabun',sans-serif;background:#f8fafc}
+  .mono{font-family:'JetBrains Mono',monospace}
+  .card{background:white;border:1px solid #e5e7eb}
+  pre code{display:block;padding:1rem;background:#0f172a;border-radius:.5rem;color:#a3e635;overflow:auto;font-size:.85rem;line-height:1.6;font-family:'JetBrains Mono',monospace}
+  .layer{position:relative;padding:1.5rem;border-radius:1rem;border:2px solid;transition:all .3s}
+  .layer-1{background:linear-gradient(135deg,#fef3c7,#fde68a);border-color:#f59e0b}
+  .layer-2{background:linear-gradient(135deg,#dbeafe,#bfdbfe);border-color:#3b82f6}
+  .layer-3{background:linear-gradient(135deg,#dcfce7,#bbf7d0);border-color:#10b981}
+  .arrow-down{font-size:2.5rem;color:#64748b;text-align:center;animation:bounce 2s infinite}
+  @keyframes bounce{0%,20%,50%,80%,100%{transform:translateY(0)}40%{transform:translateY(-10px)}60%{transform:translateY(-5px)}}
+  .pulse-dot{width:10px;height:10px;border-radius:50%;background:#10b981;display:inline-block;animation:pulse 2s infinite;margin-right:6px}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .step{display:flex;gap:1rem;padding:1rem;background:#f1f5f9;border-radius:.75rem;border-left:4px solid #4338ca}
+  .step-num{width:36px;height:36px;border-radius:50%;background:#4338ca;color:white;display:grid;place-items:center;font-weight:bold;flex-shrink:0}
+  @media print {
+    body{background:white}
+    .no-print{display:none}
+    .card{box-shadow:none;border:1px solid #ccc}
+    .layer{box-shadow:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- Top Bar (no print) -->
+<header class="no-print bg-white border-b px-6 py-3 flex items-center justify-between sticky top-0 z-50">
+  <div class="flex items-center gap-3">
+    <a href="master.html" class="text-slate-500 hover:text-slate-700 text-sm">← กลับหน้า EEG/Admin</a>
+    <div class="font-bold">📊 การดึงข้อมูล (Data Flow)</div>
+    <span class="badge bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-xs">สำหรับนำเสนออาจารย์</span>
+  </div>
+  <div class="flex items-center gap-2 text-sm">
+    <span class="pulse-dot"></span>
+    <span class="text-emerald-600">API Online</span>
+    <button onclick="window.print()" class="ml-3 px-3 py-1 bg-slate-900 text-white rounded text-xs">🖨️ พิมพ์</button>
+  </div>
+</header>
+
+<div class="max-w-5xl mx-auto p-6 space-y-6">
+
+  <!-- HERO -->
+  <div class="bg-gradient-to-br from-indigo-600 to-purple-700 rounded-2xl p-8 text-white">
+    <h1 class="text-3xl md:text-4xl font-bold mb-2">📊 การดึงข้อมูลของระบบ Vehicle System</h1>
+    <p class="text-lg opacity-90">บริษัท ทีบีเคเค (ประเทศไทย) จำกัด — Off-site Request System</p>
+    <div class="mt-4 grid md:grid-cols-3 gap-3 text-sm">
+      <div class="bg-white/15 rounded-lg p-3 backdrop-blur">
+        <b>3-Tier Architecture</b><br>
+        <span class="opacity-80">Database + API + Frontend</span>
+      </div>
+      <div class="bg-white/15 rounded-lg p-3 backdrop-blur">
+        <b>11 JSON Tables</b><br>
+        <span class="opacity-80">เก็บข้อมูลจริงบนดิสก์</span>
+      </div>
+      <div class="bg-white/15 rounded-lg p-3 backdrop-blur">
+        <b>REST API</b><br>
+        <span class="opacity-80">GET/POST/PUT/DELETE</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. ภาพรวม -->
+  <div class="card rounded-2xl p-6">
+    <h2 class="text-2xl font-bold mb-4">1. ภาพรวมสถาปัตยกรรม (Architecture)</h2>
+    <p class="text-sm text-slate-600 mb-6">ระบบใช้สถาปัตยกรรม <b>3-Tier</b> แยกชั้นข้อมูล ชั้นบริการ และชั้นแสดงผล เพื่อให้ปรับเปลี่ยนแต่ละชั้นได้อิสระ และสอดคล้องกับ Best Practice ของ Microsoft Power Platform (Dataverse + Power Apps)</p>
+
+    <!-- 3 Layers Diagram -->
+    <div class="space-y-2">
+      <!-- Layer 1: Database -->
+      <div class="layer layer-1">
+        <div class="flex items-start gap-4">
+          <div class="text-5xl">💾</div>
+          <div class="flex-1">
+            <div class="text-xs uppercase tracking-wider text-amber-700 font-bold">Layer 1 — Data Tier</div>
+            <h3 class="text-xl font-bold text-amber-900">ฐานข้อมูล JSON Files (Database)</h3>
+            <p class="text-sm text-amber-800 mt-1">เก็บอยู่บน Disk ของเครื่อง ในรูปแบบ JSON (อ่าน-เขียนได้ด้วยโปรแกรมทั่วไป)</p>
+            <div class="mt-2 mono text-xs bg-amber-900/10 p-2 rounded">📁 <b>C:\Users\PC\Desktop\โปรเจคเติ้ล\offsite_demo\data\*.json</b></div>
+            <div class="mt-2 grid grid-cols-2 md:grid-cols-3 gap-2 text-xs">
+              <div class="bg-white/50 px-2 py-1 rounded">departments.json</div>
+              <div class="bg-white/50 px-2 py-1 rounded">employees.json</div>
+              <div class="bg-white/50 px-2 py-1 rounded">vehicles.json</div>
+              <div class="bg-white/50 px-2 py-1 rounded">drivers.json</div>
+              <div class="bg-white/50 px-2 py-1 rounded">trip-types.json</div>
+              <div class="bg-white/50 px-2 py-1 rounded">offsite-requests.json</div>
+              <div class="bg-white/50 px-2 py-1 rounded">audit-logs.json</div>
+              <div class="bg-white/50 px-2 py-1 rounded">provinces.json</div>
+              <div class="bg-white/50 px-2 py-1 rounded">+ 3 ตารางอื่น</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="arrow-down">▼</div>
+
+      <!-- Layer 2: API -->
+      <div class="layer layer-2">
+        <div class="flex items-start gap-4">
+          <div class="text-5xl">🔌</div>
+          <div class="flex-1">
+            <div class="text-xs uppercase tracking-wider text-blue-700 font-bold">Layer 2 — Application Tier</div>
+            <h3 class="text-xl font-bold text-blue-900">REST API Server (PowerShell HttpListener)</h3>
+            <p class="text-sm text-blue-800 mt-1">รัน HTTP Server ที่ port 8080 รับคำขอจาก Frontend แล้วอ่าน/เขียนไฟล์ JSON</p>
+            <div class="mt-2 mono text-xs bg-blue-900/10 p-2 rounded">🌐 <b>http://localhost:8080/api/{table}</b></div>
+            <div class="mt-2 grid grid-cols-2 gap-2 text-xs">
+              <div class="bg-blue-600 text-white px-2 py-1 rounded font-bold">GET — ดึงข้อมูล</div>
+              <div class="bg-emerald-600 text-white px-2 py-1 rounded font-bold">POST — เพิ่มใหม่</div>
+              <div class="bg-amber-600 text-white px-2 py-1 rounded font-bold">PUT — แก้ไข</div>
+              <div class="bg-rose-600 text-white px-2 py-1 rounded font-bold">DELETE — ลบ</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="arrow-down">▼</div>
+
+      <!-- Layer 3: Frontend -->
+      <div class="layer layer-3">
+        <div class="flex items-start gap-4">
+          <div class="text-5xl">📱</div>
+          <div class="flex-1">
+            <div class="text-xs uppercase tracking-wider text-emerald-700 font-bold">Layer 3 — Presentation Tier</div>
+            <h3 class="text-xl font-bold text-emerald-900">Frontend (HTML/CSS/JavaScript)</h3>
+            <p class="text-sm text-emerald-800 mt-1">หน้าจอที่ผู้ใช้เห็น เรียก API ผ่าน <code class="mono bg-emerald-900/10 px-1 rounded">fetch()</code> และแสดงผล</p>
+            <div class="mt-2 mono text-xs bg-emerald-900/10 p-2 rounded">📁 <b>master.html · employee.html · eeg.html · dashboard.html · ...</b></div>
+            <div class="mt-2 grid grid-cols-2 md:grid-cols-3 gap-2 text-xs">
+              <div class="bg-white/50 px-2 py-1 rounded">🔐 index.html (Login)</div>
+              <div class="bg-white/50 px-2 py-1 rounded">👤 employee.html</div>
+              <div class="bg-white/50 px-2 py-1 rounded">🔗 eeg.html (Match)</div>
+              <div class="bg-white/50 px-2 py-1 rounded">🗂️ master.html</div>
+              <div class="bg-white/50 px-2 py-1 rounded">📊 dashboard.html</div>
+              <div class="bg-white/50 px-2 py-1 rounded">📜 logs.html</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. ตัวอย่าง Code -->
+  <div class="card rounded-2xl p-6">
+    <h2 class="text-2xl font-bold mb-4">2. ตัวอย่าง Code ของแต่ละชั้น</h2>
+
+    <h3 class="font-bold mb-2 text-amber-700">📄 Layer 1 — ข้อมูล JSON (employees.json)</h3>
+    <pre><code>[
+  {
+    "id": "01905",
+    "pwd": "1905",
+    "name": "นางสาวกัญญา ดวงดี",
+    "position": "เจ้าหน้าที่อาวุโส",
+    "dept": "EEE",
+    "email": "kanya.d@tbkk-demo.local",
+    "role": "EEG/Admin",
+    "type": "admin"
+  },
+  { "id": "SD553", "pwd": "5530", "name": "นายภาคิน สุวรรณ", ... },
+  ...
+]</code></pre>
+
+    <h3 class="font-bold mt-4 mb-2 text-blue-700">🔌 Layer 2 — API Server (serve_api.ps1)</h3>
+    <pre><code># PowerShell HttpListener — Handle REST API
+if ($url -match "^/api/([\w-]+)/?(.*)$") {
+    $table = $matches[1]              # เช่น "employees"
+    $itemId = $matches[2]              # เช่น "01905"
+    $jsonFile = "$dataDir\$table.json"
+    $data = (Get-Content $jsonFile) | ConvertFrom-Json
+
+    if ($method -eq "GET") {
+        # ส่งข้อมูลกลับเป็น JSON
+        $body = $data | ConvertTo-Json -Depth 10
+    }
+    elseif ($method -eq "POST") {
+        # อ่าน body, เพิ่มเข้า array, เขียนกลับไฟล์
+        $newItem = $req.InputStream | ConvertFrom-Json
+        $data += $newItem
+        $data | ConvertTo-Json | Out-File $jsonFile
+    }
+    # PUT / DELETE ทำคล้ายกัน
+}</code></pre>
+
+    <h3 class="font-bold mt-4 mb-2 text-emerald-700">📱 Layer 3 — Frontend (db.js + master.html)</h3>
+    <pre><code>// db.js — Client Helper
+const DB = {
+  async list(table) {
+    const res = await fetch(`/api/${table}`);
+    return res.json();
+  },
+  async add(table, item) {
+    const res = await fetch(`/api/${table}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(item)
+    });
+    return res.json();
+  }
+};
+
+// master.html — ใช้ DB
+async function loadFromAPI() {
+  const employees = await DB.list('employees');
+  const vehicles = await DB.list('vehicles');
+  renderEmployees(employees);
+  renderVehicles(vehicles);
+}</code></pre>
+  </div>
+
+  <!-- 3. Live Demo -->
+  <div class="card rounded-2xl p-6 no-print">
+    <h2 class="text-2xl font-bold mb-4">3. 🎬 Live Demo (กดดูจริง)</h2>
+    <p class="text-sm text-slate-600 mb-4">คลิกปุ่ม Demo ระบบจะแสดงการทำงานครบ 3 ขั้น</p>
+
+    <button onclick="runDemo()" id="demo-btn" class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-bold hover:bg-indigo-500 mb-4">
+      ▶️ เริ่ม Demo การดึงข้อมูล
+    </button>
+
+    <div id="demo-steps" class="space-y-3"></div>
+
+    <div id="demo-result" class="mt-4 hidden">
+      <h4 class="font-bold mb-2">📦 ข้อมูลที่ได้รับจาก API:</h4>
+      <pre><code id="demo-output"></code></pre>
+    </div>
+  </div>
+
+  <!-- 4. Demo Script (สำหรับนำเสนอ) -->
+  <div class="card rounded-2xl p-6 bg-gradient-to-br from-amber-50 to-yellow-50 border-yellow-300">
+    <h2 class="text-2xl font-bold mb-3">4. 📝 สคริปต์การนำเสนอ (สำหรับอาจารย์)</h2>
+    <p class="text-sm text-slate-700 mb-4">เปิดหน้าจอตามลำดับนี้เพื่ออธิบายการดึงข้อมูล</p>
+
+    <div class="space-y-3">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div>
+          <div class="font-bold">เปิด File Explorer → โฟลเดอร์ <code class="mono bg-white px-2 py-0.5 rounded">data/</code></div>
+          <div class="text-sm text-slate-600 mt-1">แสดงว่ามีไฟล์ JSON 11 ไฟล์ — นี่คือ <b>Database จริง</b></div>
+          <button onclick="openFolder()" class="mt-2 text-xs px-3 py-1 bg-amber-600 text-white rounded">📁 เปิด Folder ให้</button>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div>
+          <div class="font-bold">เปิดไฟล์ <code class="mono bg-white px-2 py-0.5 rounded">employees.json</code> ด้วย Notepad</div>
+          <div class="text-sm text-slate-600 mt-1">ให้อาจารย์เห็นข้อมูลพนักงาน 19 คน ที่เก็บไว้บนดิสก์ในรูปแบบ JSON</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div>
+          <div class="font-bold">เปิด Browser ใหม่ → URL <code class="mono bg-white px-2 py-0.5 rounded">http://localhost:8080/api/employees</code></div>
+          <div class="text-sm text-slate-600 mt-1">อาจารย์จะเห็น <b>API ตอบ JSON จริง</b> — นี่คือชั้น API ที่อ่านมาจากไฟล์</div>
+          <a href="/api/employees" target="_blank" class="mt-2 inline-block text-xs px-3 py-1 bg-blue-600 text-white rounded">🔌 เปิด API endpoint</a>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div>
+          <div class="font-bold">กด F12 → Tab "Network" → เปิดหน้า master.html</div>
+          <div class="text-sm text-slate-600 mt-1">ให้อาจารย์เห็น <b>HTTP requests จริง</b>ที่ Frontend ยิงไป API</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div>
+          <div class="font-bold">พิสูจน์ Real-time: แก้ employees.json → Refresh หน้าจอ</div>
+          <div class="text-sm text-slate-600 mt-1">แก้ชื่อใน Notepad → Save → กด F5 ที่ master.html → ชื่อใหม่โผล่ทันที</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">6</div>
+        <div>
+          <div class="font-bold">แสดงความเชื่อมโยงไปจริง (Production)</div>
+          <div class="text-sm text-slate-600 mt-1">เปิด <a href="architecture.html" class="text-blue-600 underline">architecture.html</a> → อธิบายว่าโครงสร้างนี้ Map กับ Microsoft Dataverse 1:1</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. ข้อมูลสำคัญ -->
+  <div class="card rounded-2xl p-6">
+    <h2 class="text-2xl font-bold mb-4">5. ข้อมูลสำคัญที่ต้องทราบ</h2>
+    <table class="w-full text-sm">
+      <thead class="bg-slate-100 text-left">
+        <tr><th class="px-3 py-2">หัวข้อ</th><th class="px-3 py-2">รายละเอียด</th></tr>
+      </thead>
+      <tbody>
+        <tr class="border-b"><td class="px-3 py-2 font-bold">ภาษาที่ใช้</td><td class="px-3 py-2">PowerShell (Server) + JavaScript/HTML (Client) + JSON (Database)</td></tr>
+        <tr class="border-b"><td class="px-3 py-2 font-bold">Server</td><td class="px-3 py-2">PowerShell <code class="mono">System.Net.HttpListener</code> ที่ port 8080</td></tr>
+        <tr class="border-b"><td class="px-3 py-2 font-bold">Database</td><td class="px-3 py-2">JSON Files (อ่าน-เขียนผ่าน <code class="mono">Get-Content</code> / <code class="mono">Out-File</code>)</td></tr>
+        <tr class="border-b"><td class="px-3 py-2 font-bold">รูปแบบสื่อสาร</td><td class="px-3 py-2">REST API (HTTP) — มาตรฐานเดียวกับ Microsoft Power Apps + Dataverse</td></tr>
+        <tr class="border-b"><td class="px-3 py-2 font-bold">รหัสอักษร</td><td class="px-3 py-2">UTF-8 (รองรับภาษาไทยและ Emoji)</td></tr>
+        <tr class="border-b"><td class="px-3 py-2 font-bold">การยืนยันตัวตน</td><td class="px-3 py-2">รหัสพนักงาน 5 หลัก + PIN 4 หลัก (ผ่าน localStorage Session)</td></tr>
+        <tr class="border-b"><td class="px-3 py-2 font-bold">การบันทึก Log</td><td class="px-3 py-2">audit-logs.json (Immutable + Timestamp + Actor + IP)</td></tr>
+        <tr><td class="px-3 py-2 font-bold">การพัฒนาต่อ</td><td class="px-3 py-2">โครงสร้างนี้พร้อม Migrate ไป Microsoft Dataverse + Power Apps ได้ทันที (ดู architecture.html)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="text-center text-xs text-slate-500 py-6">
+    🎓 เอกสารนี้สำหรับนำเสนออาจารย์ที่ปรึกษาสหกิจ — ม.ศรีปทุม วิทยาเขตชลบุรี<br>
+    Vehicle System Demo · TBKK (Thailand) Co., Ltd. · พฤษภาคม 2569
+  </div>
+
+</div>
+
+<script>
+function openFolder() {
+  alert('📁 เปิดโฟลเดอร์: C:\\Users\\PC\\Desktop\\โปรเจคเติ้ล\\offsite_demo\\data\\\n\nกรุณาเปิดด้วย File Explorer เอง (Browser เปิดให้ไม่ได้)');
+}
+
+async function runDemo() {
+  const btn = document.getElementById('demo-btn');
+  btn.disabled = true; btn.textContent = '⏳ กำลังรัน Demo...';
+  const stepsDiv = document.getElementById('demo-steps');
+  stepsDiv.innerHTML = '';
+
+  const steps = [
+    { txt: '📄 Step 1: Frontend เรียก DB.list("employees")', delay: 400 },
+    { txt: '🌐 Step 2: db.js ส่ง HTTP GET ไป /api/employees', delay: 500 },
+    { txt: '🔌 Step 3: PowerShell Server รับคำขอ', delay: 500 },
+    { txt: '💾 Step 4: อ่านไฟล์ data/employees.json จากดิสก์', delay: 600 },
+    { txt: '📦 Step 5: แปลงเป็น JSON Response', delay: 400 },
+    { txt: '⬅️ Step 6: ส่งกลับ Frontend ผ่าน HTTP 200', delay: 400 },
+    { txt: '✅ Step 7: Frontend ได้ข้อมูล (แสดงด้านล่าง)', delay: 400 }
+  ];
+
+  for (let i = 0; i < steps.length; i++) {
+    const div = document.createElement('div');
+    div.className = 'p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-2 transition';
+    div.innerHTML = `<span class="font-bold text-emerald-700">${steps[i].txt}</span>`;
+    stepsDiv.appendChild(div);
+    await new Promise(r => setTimeout(r, steps[i].delay));
+  }
+
+  // Actual API call
+  try {
+    const data = await DB.list('employees');
+    document.getElementById('demo-result').classList.remove('hidden');
+    document.getElementById('demo-output').textContent =
+      `// ดึงจาก: GET http://localhost:8080/api/employees\n` +
+      `// ได้ ${data.length} records\n\n` +
+      JSON.stringify(data.slice(0, 3), null, 2) +
+      `\n\n// ... อีก ${data.length - 3} records`;
+  } catch (e) {
+    document.getElementById('demo-output').textContent = '❌ Error: ' + e.message;
+  }
+
+  btn.disabled = false; btn.textContent = '🔄 รัน Demo อีกครั้ง';
+}
+</script>
+
+</body>
+</html>

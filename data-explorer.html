@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Explorer | ดูข้อมูลในระบบจริง</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="db.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  body{font-family:'Sarabun',sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh}
+  .mono{font-family:'JetBrains Mono',monospace}
+  .card{background:#1e293b;border:1px solid #334155}
+  .file-card{transition:all .2s}
+  .file-card:hover{border-color:#6366f1;transform:translateY(-2px)}
+  .file-card.active{border-color:#10b981;background:#064e3b}
+  pre code{display:block;padding:1rem;background:#020617;border-radius:.5rem;color:#a3e635;overflow:auto;font-size:.85rem;max-height:600px}
+  .badge{padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600;display:inline-block}
+  details>summary{cursor:pointer;list-style:none}
+  details>summary::-webkit-details-marker{display:none}
+  .pulse-dot{width:10px;height:10px;border-radius:50%;background:#10b981;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  .method-get{background:#3b82f6;color:white}
+  .method-post{background:#10b981;color:white}
+  .method-put{background:#f59e0b;color:white}
+  .method-delete{background:#ef4444;color:white}
+</style>
+</head>
+<body>
+
+<header class="bg-slate-950 border-b border-slate-700 px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+  <div class="flex items-center gap-3 flex-wrap">
+    <a href="master.html" class="text-slate-400 hover:text-white">← กลับหน้า EEG/Admin</a>
+    <div class="font-bold text-white">🔍 Data Explorer</div>
+  </div>
+  <div class="flex items-center gap-2 text-sm">
+    <span class="pulse-dot"></span>
+    <span class="text-emerald-400">API Online</span>
+  </div>
+</header>
+
+<div class="max-w-7xl mx-auto p-6 space-y-6">
+
+  <!-- HERO -->
+  <div class="bg-gradient-to-br from-emerald-600 to-cyan-700 rounded-2xl p-6">
+    <h1 class="text-3xl font-bold">🔍 ดูว่าข้อมูลในระบบมาจากไหน</h1>
+    <p class="opacity-90 mt-1">เปิดดูฐานข้อมูล JSON, API endpoints, และข้อมูลสด (live) จาก backend</p>
+  </div>
+
+  <!-- ARCHITECTURE -->
+  <div class="card rounded-2xl p-6">
+    <h2 class="text-2xl font-bold mb-3 text-white">🏗️ Architecture</h2>
+    <pre class="mono text-xs leading-relaxed bg-slate-950 p-4 rounded-lg overflow-x-auto"><code class="text-cyan-300">
+   ┌─────────────────────────────────────┐
+   │  📁 data/*.json (ดิสก์จริง)         │  ← Layer 1: Database
+   │  อยู่ใน: offsite_demo/data/         │
+   └────────────┬────────────────────────┘
+                │ (PowerShell อ่าน/เขียน)
+                ▼
+   ┌─────────────────────────────────────┐
+   │  🔌 REST API                         │  ← Layer 2: API Server
+   │  serve_api.ps1 @ localhost:8080      │
+   │  GET/POST/PUT/DELETE /api/{table}   │
+   └────────────┬────────────────────────┘
+                │ (fetch() / HTTP)
+                ▼
+   ┌─────────────────────────────────────┐
+   │  📱 Frontend                         │  ← Layer 3: Browser
+   │  db.js → DB.list(), DB.add() ...     │
+   │  master.html, employee.html, ...     │
+   └─────────────────────────────────────┘
+</code></pre>
+  </div>
+
+  <!-- API ENDPOINTS -->
+  <div class="card rounded-2xl p-6">
+    <h2 class="text-2xl font-bold mb-3 text-white">📡 API Endpoints (ลองคลิกดูข้อมูลสด)</h2>
+    <p class="text-sm text-slate-400 mb-4">คลิกแต่ละ endpoint จะเปิด JSON ใน tab ใหม่</p>
+    <div class="grid md:grid-cols-2 gap-2">
+      <a href="/api/departments" target="_blank" class="card rounded-lg p-3 hover:border-emerald-500 flex items-center gap-3">
+        <span class="badge method-get">GET</span>
+        <code class="mono text-emerald-400 text-sm">/api/departments</code>
+        <span class="ml-auto text-xs text-slate-500">6 แผนก</span>
+      </a>
+      <a href="/api/employees" target="_blank" class="card rounded-lg p-3 hover:border-emerald-500 flex items-center gap-3">
+        <span class="badge method-get">GET</span>
+        <code class="mono text-emerald-400 text-sm">/api/employees</code>
+        <span class="ml-auto text-xs text-slate-500">19 คน</span>
+      </a>
+      <a href="/api/vehicles" target="_blank" class="card rounded-lg p-3 hover:border-emerald-500 flex items-center gap-3">
+        <span class="badge method-get">GET</span>
+        <code class="mono text-emerald-400 text-sm">/api/vehicles</code>
+        <span class="ml-auto text-xs text-slate-500">10 คัน</span>
+      </a>
+      <a href="/api/vehicle-types" target="_blank" class="card rounded-lg p-3 hover:border-emerald-500 flex items-center gap-3">
+        <span class="badge method-get">GET</span>
+        <code class="mono text-emerald-400 text-sm">/api/vehicle-types</code>
+        <span class="ml-auto text-xs text-slate-500">4 ประเภท</span>
+      </a>
+      <a href="/api/drivers" target="_blank" class="card rounded-lg p-3 hover:border-emerald-500 flex items-center gap-3">
+        <span class="badge method-get">GET</span>
+        <code class="mono text-emerald-400 text-sm">/api/drivers</code>
+        <span class="ml-auto text-xs text-slate-500">5 คน</span>
+      </a>
+      <a href="/api/security-guards" target="_blank" class="card rounded-lg p-3 hover:border-emerald-500 flex items-center gap-3">
+        <span class="badge method-get">GET</span>
+        <code class="mono text-emerald-400 text-sm">/api/security-guards</code>
+        <span class="ml-auto text-xs text-slate-500">4 คน</span>
+      </a>
+      <a href="/api/trip-types" target="_blank" class="card rounded-lg p-3 hover:border-emerald-500 flex items-center gap-3">
+        <span class="badge method-get">GET</span>
+        <code class="mono text-emerald-400 text-sm">/api/trip-types</code>
+        <span class="ml-auto text-xs text-slate-500">8 ประเภท</span>
+      </a>
+      <a href="/api/offsite-requests" target="_blank" class="card rounded-lg p-3 hover:border-emerald-500 flex items-center gap-3">
+        <span class="badge method-get">GET</span>
+        <code class="mono text-emerald-400 text-sm">/api/offsite-requests</code>
+        <span class="ml-auto text-xs text-slate-500">คำขอ</span>
+      </a>
+      <a href="/api/audit-logs" target="_blank" class="card rounded-lg p-3 hover:border-emerald-500 flex items-center gap-3">
+        <span class="badge method-get">GET</span>
+        <code class="mono text-emerald-400 text-sm">/api/audit-logs</code>
+        <span class="ml-auto text-xs text-slate-500">Log</span>
+      </a>
+      <a href="/api/provinces" target="_blank" class="card rounded-lg p-3 hover:border-emerald-500 flex items-center gap-3">
+        <span class="badge method-get">GET</span>
+        <code class="mono text-emerald-400 text-sm">/api/provinces</code>
+        <span class="ml-auto text-xs text-slate-500">77 จังหวัด</span>
+      </a>
+      <div class="card rounded-lg p-3 flex items-center gap-3">
+        <span class="badge method-get">GET</span>
+        <code class="mono text-emerald-400 text-sm">/api/{table}/{id}</code>
+        <span class="ml-auto text-xs text-slate-500">รายการเดียว</span>
+      </div>
+      <div class="card rounded-lg p-3 flex items-center gap-3">
+        <span class="badge method-post">POST</span>
+        <code class="mono text-emerald-400 text-sm">/api/{table}</code>
+        <span class="ml-auto text-xs text-slate-500">เพิ่มใหม่</span>
+      </div>
+      <div class="card rounded-lg p-3 flex items-center gap-3">
+        <span class="badge method-put">PUT</span>
+        <code class="mono text-emerald-400 text-sm">/api/{table}/{id}</code>
+        <span class="ml-auto text-xs text-slate-500">แก้ไข</span>
+      </div>
+      <div class="card rounded-lg p-3 flex items-center gap-3">
+        <span class="badge method-delete">DELETE</span>
+        <code class="mono text-emerald-400 text-sm">/api/{table}/{id}</code>
+        <span class="ml-auto text-xs text-slate-500">ลบ</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- DATA VIEWER -->
+  <div class="card rounded-2xl p-6">
+    <h2 class="text-2xl font-bold mb-3 text-white">📂 ดูข้อมูล Live (ในระบบจริง)</h2>
+    <p class="text-sm text-slate-400 mb-4">คลิกเลือก Table → ดูข้อมูล JSON ที่อ่านมาจากไฟล์จริง</p>
+
+    <div class="flex flex-wrap gap-2 mb-4" id="table-buttons"></div>
+
+    <div id="data-stats" class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4"></div>
+
+    <div class="grid lg:grid-cols-2 gap-4">
+      <div class="card rounded-lg p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-bold text-emerald-400">📄 ข้อมูล JSON (Raw)</h3>
+          <span id="data-count" class="text-xs text-slate-500"></span>
+        </div>
+        <pre><code id="data-json">เลือก Table ด้านบน...</code></pre>
+      </div>
+
+      <div class="card rounded-lg p-4">
+        <h3 class="font-bold text-cyan-400 mb-2">📊 ตารางอ่านง่าย</h3>
+        <div id="data-table" class="overflow-x-auto text-xs"></div>
+      </div>
+    </div>
+
+    <div class="mt-4 text-xs text-slate-400">
+      💡 <b>เคล็ดลับ:</b> ลอง <code class="mono text-emerald-400">F12</code> → Console → พิมพ์ <code class="mono text-emerald-400">await DB.list('employees')</code> เพื่อดูข้อมูลจริง
+    </div>
+  </div>
+
+  <!-- FILE LOCATIONS -->
+  <div class="card rounded-2xl p-6">
+    <h2 class="text-2xl font-bold mb-3 text-white">📁 ตำแหน่งไฟล์จริงในเครื่อง</h2>
+    <pre class="mono text-xs leading-relaxed bg-slate-950 p-4 rounded-lg overflow-x-auto"><code class="text-cyan-300">C:\Users\PC\Desktop\โปรเจคเติ้ล\offsite_demo\
+├── 📁 data\                    ← <b class="text-yellow-300">ฐานข้อมูล JSON อยู่ที่นี่</b>
+│   ├── departments.json        (6 แผนก)
+│   ├── employees.json          (19 พนักงาน · มี pwd ของแต่ละคน)
+│   ├── vehicles.json           (10 คัน · มีจังหวัด)
+│   ├── vehicle-types.json      (4 ประเภท)
+│   ├── drivers.json            (5 คนขับ)
+│   ├── security-guards.json    (4 รปภ.)
+│   ├── trip-types.json         (8 ประเภทกิจ)
+│   ├── offsite-requests.json   (คำขอ Off-site)
+│   ├── vehicle-requests.json   (คำขอใช้รถ)
+│   ├── audit-logs.json         (Log การกระทำ)
+│   └── provinces.json          (77 จังหวัด)
+│
+├── 🔌 serve_api.ps1            ← API Server (run ตลอด)
+├── 📱 db.js                    ← Client helper
+└── 📄 *.html                   ← UI pages
+</code></pre>
+    <div class="mt-3 text-sm text-slate-400">
+      🔓 <b>เปิดไฟล์ JSON ดูได้เลย</b> — เปิดด้วย Notepad / VS Code / Notepad++ — เห็นข้อมูลจริงทุกอย่าง
+    </div>
+  </div>
+
+</div>
+
+<script>
+const tables = [
+  { name: 'departments', label: '🏢 แผนก', color: 'indigo' },
+  { name: 'employees', label: '👥 พนักงาน', color: 'blue' },
+  { name: 'vehicles', label: '🚗 รถ', color: 'rose' },
+  { name: 'vehicle-types', label: '🚙 ประเภทรถ', color: 'orange' },
+  { name: 'drivers', label: '👨‍✈️ คนขับ', color: 'cyan' },
+  { name: 'security-guards', label: '🛡️ รปภ.', color: 'purple' },
+  { name: 'trip-types', label: '🎯 ประเภทกิจ', color: 'emerald' },
+  { name: 'offsite-requests', label: '📋 คำขอ Off-site', color: 'amber' },
+  { name: 'audit-logs', label: '📜 Audit Logs', color: 'pink' },
+  { name: 'provinces', label: '📍 จังหวัด', color: 'teal' }
+];
+
+// Render table buttons
+const btnContainer = document.getElementById('table-buttons');
+tables.forEach(t => {
+  const btn = document.createElement('button');
+  btn.className = 'file-card card rounded-lg px-4 py-2 text-sm font-medium hover:border-emerald-500 transition';
+  btn.textContent = t.label;
+  btn.onclick = () => loadTable(t.name, btn);
+  btnContainer.appendChild(btn);
+});
+
+async function loadStats() {
+  const stats = document.getElementById('data-stats');
+  stats.innerHTML = '';
+  for (const t of tables) {
+    try {
+      const data = await DB.list(t.name);
+      const count = Array.isArray(data) ? data.length : 0;
+      const div = document.createElement('div');
+      div.className = 'card rounded-lg p-3';
+      div.innerHTML = `<div class="text-xs text-slate-400">${t.label}</div><div class="text-2xl font-bold text-emerald-400 mt-1">${count}</div>`;
+      stats.appendChild(div);
+    } catch (e) {}
+  }
+}
+
+async function loadTable(name, btn) {
+  document.querySelectorAll('.file-card').forEach(b => b.classList.remove('active'));
+  btn?.classList.add('active');
+
+  try {
+    const data = await DB.list(name);
+    document.getElementById('data-json').textContent = JSON.stringify(data, null, 2);
+    document.getElementById('data-count').textContent = `${Array.isArray(data) ? data.length : 0} records`;
+
+    // Render simple table
+    const tableDiv = document.getElementById('data-table');
+    if (!Array.isArray(data) || data.length === 0) {
+      tableDiv.innerHTML = '<div class="text-slate-500 p-4 text-center">ไม่มีข้อมูล</div>';
+      return;
+    }
+    if (typeof data[0] === 'string') {
+      // List of strings (provinces)
+      tableDiv.innerHTML = '<div class="grid grid-cols-2 gap-1">' +
+        data.map(s => `<div class="bg-slate-800 px-2 py-1 rounded">${s}</div>`).join('') + '</div>';
+      return;
+    }
+    const keys = Object.keys(data[0]).slice(0, 5);
+    tableDiv.innerHTML = `<table class="w-full">
+      <thead class="text-left text-cyan-400 border-b border-slate-700">
+        <tr>${keys.map(k=>`<th class="py-1 pr-2 text-xs">${k}</th>`).join('')}</tr>
+      </thead>
+      <tbody>
+        ${data.slice(0,20).map(row =>
+          `<tr class="border-b border-slate-800">${keys.map(k=>`<td class="py-1 pr-2 text-xs text-slate-300">${typeof row[k]==='object' ? JSON.stringify(row[k]).slice(0,30) : (row[k]||'-')}</td>`).join('')}</tr>`
+        ).join('')}
+      </tbody>
+    </table>` + (data.length > 20 ? `<div class="text-xs text-slate-500 mt-2">... อีก ${data.length-20} รายการ</div>` : '');
+  } catch (e) {
+    document.getElementById('data-json').textContent = '❌ Error: ' + e.message;
+  }
+}
+
+// Auto-load stats + first table
+loadStats();
+loadTable('employees', btnContainer.children[1]);
+</script>
+
+</body>
+</html>

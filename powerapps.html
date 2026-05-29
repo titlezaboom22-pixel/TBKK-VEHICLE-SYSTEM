@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Power Apps Build Guide</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  body{font-family:'Sarabun',sans-serif;background:#0f172a;color:#e2e8f0}
+  .mono{font-family:'JetBrains Mono',monospace}
+  .card{background:#1e293b;border:1px solid #334155}
+  pre code{display:block;padding:1rem;background:#020617;border-radius:.5rem;color:#a3e635;overflow-x:auto;font-size:.85rem}
+  details>summary{cursor:pointer;list-style:none}
+  details>summary::-webkit-details-marker{display:none}
+  .badge{padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600;display:inline-block}
+  .step{counter-increment:step;position:relative}
+  .step::before{content:counter(step);position:absolute;left:-3rem;top:0;width:2rem;height:2rem;border-radius:50%;background:#7c3aed;color:white;display:grid;place-items:center;font-weight:bold}
+</style>
+</head>
+<body>
+
+<header class="bg-slate-950 border-b border-slate-700 px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+  <div class="flex items-center gap-3">
+    <a href="index.html" class="text-slate-400 hover:text-white">← หน้าหลัก</a>
+    <div class="font-bold text-white">⚡ Power Apps Build Guide</div>
+  </div>
+  <div class="flex items-center gap-2 text-sm">
+    <a href="architecture.html" class="text-xs text-indigo-400 hover:underline">🏗️ Schema</a>
+    <a href="powerbi.html" class="text-xs text-yellow-400 hover:underline">📊 Power BI</a>
+  </div>
+</header>
+
+<div class="max-w-6xl mx-auto p-6 space-y-6">
+
+  <!-- HERO -->
+  <div class="bg-gradient-to-br from-purple-600 to-pink-600 rounded-2xl p-6">
+    <div class="flex items-center gap-3 mb-2">
+      <div class="text-4xl">⚡</div>
+      <div>
+        <h1 class="text-3xl font-bold">Power Apps Studio — Build Guide</h1>
+        <p class="opacity-90">คู่มือสร้าง Canvas App ขั้นตอนต่อขั้น สำหรับระบบ Vehicle + Off-site Request</p>
+      </div>
+    </div>
+    <div class="mt-4 grid md:grid-cols-4 gap-3 text-sm">
+      <div class="bg-white/15 rounded-lg p-3"><b>6 Screens</b><br><span class="opacity-80">Login → Dashboard → Forms</span></div>
+      <div class="bg-white/15 rounded-lg p-3"><b>4 Components</b><br><span class="opacity-80">Header / Sidebar / Badge / Card</span></div>
+      <div class="bg-white/15 rounded-lg p-3"><b>3 Flows</b><br><span class="opacity-80">Power Automate Integration</span></div>
+      <div class="bg-white/15 rounded-lg p-3"><b>1 Theme</b><br><span class="opacity-80">Color palette + Font</span></div>
+    </div>
+  </div>
+
+  <!-- ENVIRONMENT SETUP -->
+  <div class="card rounded-xl p-6">
+    <h2 class="text-2xl font-bold mb-4">🛠️ A. Environment Setup</h2>
+    <div class="space-y-4 ml-12">
+      <div class="step">
+        <h3 class="font-bold">เปิด Power Apps Studio</h3>
+        <p class="text-sm text-slate-400">ไปที่ <code class="mono bg-slate-900 px-2 py-1 rounded text-emerald-400">make.powerapps.com</code> → เลือก Environment ของ TBKK</p>
+      </div>
+      <div class="step">
+        <h3 class="font-bold">เลือก Solution</h3>
+        <p class="text-sm text-slate-400">สร้างใหม่ "TBKK Vehicle System" → Publisher = tbkk</p>
+      </div>
+      <div class="step">
+        <h3 class="font-bold">สร้าง Dataverse Tables 9 ตาราง</h3>
+        <p class="text-sm text-slate-400">ตามที่กำหนดใน <a href="architecture.html" class="text-indigo-400 underline">Architecture Schema</a> → Choice / Lookup / Number / Date เรียงครบ</p>
+      </div>
+      <div class="step">
+        <h3 class="font-bold">Import Sample Data</h3>
+        <p class="text-sm text-slate-400">Excel/CSV → Data → Get Data → ใช้ template จาก master.html (10 vehicles, 6 dept, 12 employees)</p>
+      </div>
+      <div class="step">
+        <h3 class="font-bold">สร้าง Canvas App</h3>
+        <p class="text-sm text-slate-400">+ New app → Canvas → Phone / Tablet (Tablet สำหรับ EEG/Admin, Phone สำหรับ รปภ.)</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- THEME -->
+  <div class="card rounded-xl p-6">
+    <h2 class="text-2xl font-bold mb-4">🎨 B. Theme & App Settings</h2>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div>
+        <h3 class="font-bold mb-2">App Settings (App → Settings)</h3>
+        <ul class="text-sm space-y-1 text-slate-300">
+          <li>• <b>App Name:</b> TBKK Vehicle System</li>
+          <li>• <b>Description:</b> ระบบขอใช้รถบริษัทออนไลน์</li>
+          <li>• <b>Icon:</b> 🚗 (อัปโหลด logo TBKK)</li>
+          <li>• <b>Background Image:</b> tbkk-bg.png</li>
+          <li>• <b>Screen size + orientation:</b> Tablet / Landscape</li>
+          <li>• <b>Locale:</b> th-TH</li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="font-bold mb-2">Color Palette (App.OnStart)</h3>
+        <pre class="mt-2"><code>// ใน App.OnStart
+Set(varTheme, {
+  primary: ColorValue("#4338CA"),    // Indigo-700
+  accent: ColorValue("#10B981"),     // Emerald
+  warn: ColorValue("#F59E0B"),       // Amber
+  danger: ColorValue("#EF4444"),     // Red
+  bg: ColorValue("#F7F8FB"),
+  text: ColorValue("#0F172A"),
+  border: ColorValue("#E5E7EB")
+});
+Set(varFont, "Sarabun");</code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREENS -->
+  <div class="card rounded-xl p-6">
+    <h2 class="text-2xl font-bold mb-4">🖥️ C. Screens (6 จอ)</h2>
+
+    <!-- Screen 1: Login -->
+    <details open class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-lg flex items-center gap-2">
+        <span class="badge bg-purple-600 text-white">SCREEN 1</span>
+        <span>scrLogin — หน้าเข้าสู่ระบบ</span>
+      </summary>
+      <div class="mt-3 space-y-3">
+        <p class="text-sm text-slate-400">รหัส 5 หลัก + รหัสผ่าน 10 หลัก → Validate → Set Session → Navigate ตาม role</p>
+        <h4 class="font-bold text-emerald-300">Controls:</h4>
+        <ul class="text-sm ml-4 list-disc text-slate-300">
+          <li><b>txtEmpId</b> — TextInput, MaxLength=5, Format=Text</li>
+          <li><b>txtPassword</b> — TextInput, Mode=Password, MaxLength=10</li>
+          <li><b>btnLogin</b> — Button</li>
+          <li><b>lblError</b> — Label (Visible=varLoginError)</li>
+          <li><b>imgLogo</b> — Image (TBKK logo)</li>
+        </ul>
+        <h4 class="font-bold text-emerald-300">btnLogin.OnSelect:</h4>
+        <pre><code>// Validate length first
+If(
+  Len(txtEmpId.Text) &lt;&gt; 5 || Len(txtPassword.Text) &lt;&gt; 10,
+  Set(varLoginError, "รหัสและรหัสผ่านต้องครบตามที่กำหนด");
+  ,
+  // Lookup employee
+  With({
+    user: LookUp(EMP_Employee,
+      employee_id = txtEmpId.Text &&
+      password_hash = SHA256(txtPassword.Text) &&
+      active = true
+    )
+  },
+    If(IsBlank(user),
+      Set(varLoginError, "รหัสไม่ถูกต้องหรือบัญชีถูกระงับ"),
+      // Success: Set session
+      Set(varCurrentUser, user);
+      Set(varLoginError, Blank());
+      // Force change pwd on first login
+      If(user.force_pwd_reset,
+        Navigate(scrChangePwd, ScreenTransition.Cover),
+        // Route by role
+        Switch(user.role,
+          "Employee", Navigate(scrEmployeeDashboard, ScreenTransition.Fade),
+          "Supervisor", Navigate(scrSupervisorInbox, ScreenTransition.Fade),
+          "EEG-Admin", Navigate(scrEEGMatch, ScreenTransition.Fade),
+          "Security", Navigate(scrSecurityCheck, ScreenTransition.Fade)
+        )
+      )
+    )
+  )
+)</code></pre>
+      </div>
+    </details>
+
+    <!-- Screen 2: Employee Dashboard -->
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-lg flex items-center gap-2">
+        <span class="badge bg-blue-600 text-white">SCREEN 2</span>
+        <span>scrEmployeeDashboard — หน้าแรกพนักงาน</span>
+      </summary>
+      <div class="mt-3 space-y-3">
+        <p class="text-sm text-slate-400">3 KPI Cards + ปุ่มสร้างคำขอใหม่ + Gallery 5 คำขอล่าสุด</p>
+        <h4 class="font-bold text-emerald-300">KPI Card 1 (คำขอที่ดำเนินการอยู่):</h4>
+        <pre><code>// lblActiveCount.Text
+CountIf(
+  ORQ_OffsiteRequest,
+  requester_id = varCurrentUser.employee_id &&
+  status in ["Pending", "Approved", "Assigned", "InProgress"]
+)</code></pre>
+        <h4 class="font-bold text-emerald-300">KPI Card 2 (คำขอเดือนนี้):</h4>
+        <pre><code>CountIf(
+  ORQ_OffsiteRequest,
+  requester_id = varCurrentUser.employee_id &&
+  Month(approved_at) = Month(Now()) &&
+  Year(approved_at) = Year(Now())
+)</code></pre>
+        <h4 class="font-bold text-emerald-300">KPI Card 3 (รวมระยะทาง km):</h4>
+        <pre><code>Sum(
+  Filter(
+    ORQ_OffsiteRequest,
+    requester_id = varCurrentUser.employee_id &&
+    status = "Completed"
+  ),
+  checkin_mileage - checkout_mileage
+)</code></pre>
+        <h4 class="font-bold text-emerald-300">galRecentRequests.Items:</h4>
+        <pre><code>FirstN(
+  Sort(
+    Filter(ORQ_OffsiteRequest, requester_id = varCurrentUser.employee_id),
+    request_id,
+    Descending
+  ),
+  5
+)</code></pre>
+      </div>
+    </details>
+
+    <!-- Screen 3: New Request Form -->
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-lg flex items-center gap-2">
+        <span class="badge bg-indigo-600 text-white">SCREEN 3</span>
+        <span>scrNewRequest — ฟอร์มสร้างคำขอ Off-site (เน้นที่สุด)</span>
+      </summary>
+      <div class="mt-3 space-y-3">
+        <p class="text-sm text-slate-400">9 Sections (เวลา/ปลายทาง/รถ/ผู้ร่วม/ฉุกเฉิน/งบ/เอกสาร/หมายเหตุ/ยืนยัน)</p>
+        <h4 class="font-bold text-emerald-300">Step Indicator (ProgressBar):</h4>
+        <pre><code>// 5 dots; ขยับเป็นสีเขียวตามที่กรอกครบ
+Set(varStepProgress,
+  CountRows(Filter([
+    !IsBlank(dpStart.SelectedDate),
+    !IsBlank(txtDestination.Text),
+    !IsBlank(rdoDriverOption.Selected.Value),
+    CountRows(colPassengers) &gt; 0,
+    chkConfirmPolicy.Checked
+  ], Value=true))
+)</code></pre>
+        <h4 class="font-bold text-emerald-300">Passenger Add (galPassengers):</h4>
+        <pre><code>// btnAddPassenger.OnSelect
+With({
+  emp: LookUp(EMP_Employee, employee_id = txtPassengerId.Text)
+},
+  If(IsBlank(emp),
+    Notify("ไม่พบรหัสพนักงาน " & txtPassengerId.Text, NotificationType.Error),
+    If(CountRows(colPassengers) &gt;= 12,
+      Notify("เพิ่มได้สูงสุด 12 คน", NotificationType.Warning),
+      Collect(colPassengers, {id: emp.employee_id, name: emp.full_name, dept: emp.dept_code});
+      Reset(txtPassengerId)
+    )
+  )
+)</code></pre>
+        <h4 class="font-bold text-emerald-300">btnSubmit.OnSelect:</h4>
+        <pre><code>// Validate
+If(
+  IsBlank(txtDestination.Text) ||
+  IsBlank(rdoDriverOption.Selected) ||
+  !chkConfirmPolicy.Checked,
+  Notify("กรอกข้อมูลให้ครบและยอมรับนโยบาย", NotificationType.Error),
+
+  // Generate ID + Patch
+  With({
+    newId: "OS-" & Text(Now(), "yyyymm") & "-" &
+           Text(CountIf(ORQ_OffsiteRequest, StartsWith(request_id, "OS-" & Text(Now(), "yyyymm"))) + 1, "0000"),
+    token: GUID()
+  },
+    Patch(ORQ_OffsiteRequest, Defaults(ORQ_OffsiteRequest), {
+      request_id: newId,
+      requester_id: varCurrentUser.employee_id,
+      start_datetime: dpStart.SelectedDate + tmStart.SelectedTime,
+      end_datetime: dpEnd.SelectedDate + tmEnd.SelectedTime,
+      destination: txtDestination.Text,
+      trip_code: drpPurpose.Selected.trip_code,
+      driver_option: rdoDriverOption.Selected.Value,
+      passengers: JSON(colPassengers),
+      approver_1_id: varCurrentUser.approver_1_id,
+      approver_2_id: varCurrentUser.approver_2_id,
+      magic_link_token: token,
+      status: "Pending",
+      budget_estimated: Value(txtBudgetTotal.Text),
+      emergency_contact: JSON({name: txtEmergencyName.Text, relation: drpRelation.Selected.Value, phone: txtEmergencyPhone.Text}),
+      special_requirements: JSON(colSpecialReq),
+      priority: rdoPriority.Selected.Value
+    });
+
+    // Trigger Email Flow
+    fnSendMagicLink.Run(newId, token);
+
+    // Reset + Notify + Navigate
+    ResetForm(frmNewRequest);
+    Clear(colPassengers);
+    Notify("✓ ส่งคำขอ " & newId & " สำเร็จ!", NotificationType.Success);
+    Navigate(scrMyRequests, ScreenTransition.Fade)
+  )
+)</code></pre>
+      </div>
+    </details>
+
+    <!-- Screen 4: EEG Match -->
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-lg flex items-center gap-2">
+        <span class="badge bg-emerald-600 text-white">SCREEN 4 ⭐</span>
+        <span>scrEEGMatch — Match คน+รถ พร้อมกัน</span>
+      </summary>
+      <div class="mt-3 space-y-3">
+        <p class="text-sm text-slate-400">2 Gallery ข้างกัน — Driver (ซ้าย) + Vehicle (ขวา) → ปุ่มยืนยัน</p>
+        <h4 class="font-bold text-emerald-300">galDrivers.Items:</h4>
+        <pre><code>// คนขับ Available ในช่วงเวลาของคำขอที่เลือก
+Filter(
+  DRV_Driver,
+  active = true &&
+  // ไม่ติดงานใน VRQ
+  CountIf(
+    VRQ_VehicleRequest,
+    assigned_driver_id = ThisRecord.driver_id &&
+    status in ["Approved","Assigned","InProgress"] &&
+    !(end_datetime &lt; varSelReq.start_datetime || start_datetime &gt; varSelReq.end_datetime)
+  ) = 0 &&
+  // ไม่ติดงานใน ORQ
+  CountIf(
+    ORQ_OffsiteRequest,
+    assigned_driver_id = ThisRecord.driver_id &&
+    status in ["Approved","Assigned","InProgress"] &&
+    !(end_datetime &lt; varSelReq.start_datetime || start_datetime &gt; varSelReq.end_datetime)
+  ) = 0
+)</code></pre>
+        <h4 class="font-bold text-emerald-300">galVehicles.Items:</h4>
+        <pre><code>Filter(
+  VEH_Vehicle,
+  status = "Available" &&
+  seats &gt;= CountRows(varSelReq.passengers) + 1 &&
+  // Filter ประเภทถ้ามี
+  (IsBlank(drpVehicleType.Selected) || type_code = drpVehicleType.Selected.type_code) &&
+  CountIf(
+    [VRQ_VehicleRequest, ORQ_OffsiteRequest],
+    assigned_vehicle_code = ThisRecord.vehicle_code &&
+    status in ["Approved","Assigned","InProgress"] &&
+    !(end_datetime &lt; varSelReq.start_datetime || start_datetime &gt; varSelReq.end_datetime)
+  ) = 0
+)</code></pre>
+        <h4 class="font-bold text-emerald-300">btnConfirmMatch.OnSelect:</h4>
+        <pre><code>Patch(ORQ_OffsiteRequest, varSelReq, {
+  assigned_driver_id: varSelDriver.driver_id,
+  assigned_vehicle_code: varSelVehicle.vehicle_code,
+  assigned_by: varCurrentUser.employee_id,
+  assigned_at: Now(),
+  status: "Assigned"
+});
+// Update vehicle status
+Patch(VEH_Vehicle, varSelVehicle, {status: "In-Use"});
+// Notify requester
+fnNotifyRequester.Run(varSelReq.request_id, "assigned");
+Notify("✓ จัดสรรสำเร็จ", NotificationType.Success);
+Refresh(ORQ_OffsiteRequest);</code></pre>
+      </div>
+    </details>
+
+    <!-- Screen 5: Security Check -->
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-lg flex items-center gap-2">
+        <span class="badge bg-rose-600 text-white">SCREEN 5</span>
+        <span>scrSecurityCheck — Check-Out / Check-In</span>
+      </summary>
+      <div class="mt-3 space-y-3">
+        <h4 class="font-bold text-emerald-300">btnCheckOut.OnSelect:</h4>
+        <pre><code>Patch(ORQ_OffsiteRequest, varSelReq, {
+  checkout_mileage: Value(txtCheckoutMile.Text),
+  checkout_images: JSON(colCheckoutPhotos), // collection from Camera
+  checkout_time: Now(),
+  checkout_by: varCurrentUser.employee_id,
+  status: "InProgress"
+});
+Notify("✓ Check-Out สำเร็จ", NotificationType.Success);</code></pre>
+        <h4 class="font-bold text-emerald-300">btnCheckIn.OnSelect (validation):</h4>
+        <pre><code>If(
+  Value(txtCheckinMile.Text) &lt;= varSelReq.checkout_mileage,
+  Notify("⚠ เลขไมล์ขากลับต้อง &gt; ขาออก", NotificationType.Error),
+  Patch(ORQ_OffsiteRequest, varSelReq, {
+    checkin_mileage: Value(txtCheckinMile.Text),
+    checkin_images: JSON(colCheckinPhotos),
+    checkin_time: Now(),
+    status: "Completed"
+  });
+  Patch(VEH_Vehicle, LookUp(VEH_Vehicle, vehicle_code = varSelReq.assigned_vehicle_code),
+    {status: "Available", total_mileage: ThisRecord.total_mileage + (Value(txtCheckinMile.Text) - varSelReq.checkout_mileage)}
+  );
+  Notify("✓ Check-In + ปิดงานสำเร็จ", NotificationType.Success)
+)</code></pre>
+        <h4 class="font-bold text-emerald-300">Camera Control (รูปสูงสุด 10 รูป):</h4>
+        <pre><code>// camCheckout.OnSelect (เมื่อกดถ่ายรูป)
+If(CountRows(colCheckoutPhotos) &gt;= 10,
+  Notify("ถ่ายได้สูงสุด 10 รูป", NotificationType.Warning),
+  Collect(colCheckoutPhotos, {photo: camCheckout.Photo, timestamp: Now()})
+)</code></pre>
+      </div>
+    </details>
+
+    <!-- Screen 6: Master Data (Admin) -->
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-lg flex items-center gap-2">
+        <span class="badge bg-slate-600 text-white">SCREEN 6</span>
+        <span>scrMasterData — จัดการข้อมูลพื้นฐาน (Admin)</span>
+      </summary>
+      <div class="mt-3 space-y-3">
+        <p class="text-sm text-slate-400">Tab-based: Department / Vehicle / Driver / Trip Type / Employee / Security Guard</p>
+        <h4 class="font-bold text-emerald-300">Tab Navigation (varActiveTab):</h4>
+        <pre><code>// btnTabDept.OnSelect
+Set(varActiveTab, "dept");
+
+// Each section Visible = (varActiveTab = "dept")</code></pre>
+        <h4 class="font-bold text-emerald-300">Auto-generate Code:</h4>
+        <pre><code>// btnAddDept.OnSelect → Show Form
+Set(varNextDeptCode,
+  "DPT" & Text(
+    Max(DPT_Department, Value(Right(dept_code, 3))) + 1,
+    "000"
+  )
+);
+NewForm(frmAddDept);</code></pre>
+      </div>
+    </details>
+  </div>
+
+  <!-- COMPONENTS -->
+  <div class="card rounded-xl p-6">
+    <h2 class="text-2xl font-bold mb-4">🧩 D. Reusable Components</h2>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="bg-slate-900 rounded-lg p-4">
+        <h3 class="font-bold text-emerald-300 mb-2">cmpHeader (Top Bar)</h3>
+        <ul class="text-sm space-y-1 text-slate-300">
+          <li>• Custom Properties: <span class="mono text-xs">title (Text), showBack (Boolean)</span></li>
+          <li>• Logo + Title + User Avatar + Logout</li>
+          <li>• Reusable ทุกหน้า</li>
+        </ul>
+      </div>
+      <div class="bg-slate-900 rounded-lg p-4">
+        <h3 class="font-bold text-emerald-300 mb-2">cmpStatusBadge</h3>
+        <ul class="text-sm space-y-1 text-slate-300">
+          <li>• Custom Property: <span class="mono text-xs">status (Text)</span></li>
+          <li>• Switch color: Pending=amber, Approved=blue, Completed=green, Cancelled=gray</li>
+        </ul>
+      </div>
+      <div class="bg-slate-900 rounded-lg p-4">
+        <h3 class="font-bold text-emerald-300 mb-2">cmpRequestCard</h3>
+        <ul class="text-sm space-y-1 text-slate-300">
+          <li>• Custom Property: <span class="mono text-xs">requestRecord (Record)</span></li>
+          <li>• แสดงสรุปคำขอใน Gallery</li>
+        </ul>
+      </div>
+      <div class="bg-slate-900 rounded-lg p-4">
+        <h3 class="font-bold text-emerald-300 mb-2">cmpKpiCard</h3>
+        <ul class="text-sm space-y-1 text-slate-300">
+          <li>• Custom Properties: <span class="mono text-xs">label, value, trend, icon</span></li>
+          <li>• สำหรับ Dashboard</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- POWER AUTOMATE FLOWS -->
+  <div class="card rounded-xl p-6">
+    <h2 class="text-2xl font-bold mb-4">🔄 E. Power Automate Flows (3 Flows)</h2>
+
+    <details open class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-emerald-300">Flow 1: fnSendMagicLink</summary>
+      <div class="mt-3 text-sm space-y-2 text-slate-300">
+        <div><b>Trigger:</b> PowerApps (V2) — input: <span class="mono">requestId, token</span></div>
+        <div><b>Step 1:</b> Get Request from Dataverse</div>
+        <div><b>Step 2:</b> Get Approver 1 + 2 emails</div>
+        <div><b>Step 3:</b> Compose Magic Link URL = <span class="mono text-emerald-400">https://apps.powerapps.com/play/.../approve?req={id}&amp;token={token}</span></div>
+        <div><b>Step 4:</b> Send Email (HTML template) → Approver 1 + 2</div>
+        <div><b>Step 5:</b> Post to LINE Notify (LINE Connector)</div>
+        <div><b>Step 6:</b> Post to Teams Adaptive Card</div>
+        <div><b>Output:</b> Success / Failed</div>
+      </div>
+    </details>
+
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-emerald-300">Flow 2: fnNotifyRequester</summary>
+      <div class="mt-3 text-sm space-y-2 text-slate-300">
+        <div><b>Trigger:</b> When ORQ_OffsiteRequest is updated (Dataverse Trigger)</div>
+        <div><b>Condition:</b> status changes to "Assigned" / "Completed" / "Rejected"</div>
+        <div><b>Step 1:</b> Get requester email</div>
+        <div><b>Step 2:</b> Send Email with status update + assigned driver/vehicle</div>
+      </div>
+    </details>
+
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-emerald-300">Flow 3: fnAuditLogWriter</summary>
+      <div class="mt-3 text-sm space-y-2 text-slate-300">
+        <div><b>Trigger:</b> When ORQ/VRQ is modified (Dataverse Trigger)</div>
+        <div><b>Step 1:</b> Get modified columns</div>
+        <div><b>Step 2:</b> Append JSON entry to audit_log: <span class="mono text-emerald-400">{actor, timestamp, field, oldValue, newValue}</span></div>
+        <div><b>Step 3:</b> If status changed → also write to AUD_AuditLog table (separate)</div>
+      </div>
+    </details>
+  </div>
+
+  <!-- SECURITY ROLES -->
+  <div class="card rounded-xl p-6">
+    <h2 class="text-2xl font-bold mb-4">🔐 F. Security Roles (Dataverse)</h2>
+    <table class="w-full text-sm mono">
+      <thead class="text-left border-b border-slate-700">
+        <tr><th class="py-2">Role</th><th>Read</th><th>Create</th><th>Write</th><th>Delete</th></tr>
+      </thead>
+      <tbody>
+        <tr class="border-b border-slate-800"><td class="py-2">Employee</td><td>Own Records</td><td>Yes (ORQ)</td><td>Own (before approval)</td><td>—</td></tr>
+        <tr class="border-b border-slate-800"><td class="py-2">Supervisor</td><td>Subordinate Dept</td><td>—</td><td>status: Approved/Rejected</td><td>—</td></tr>
+        <tr class="border-b border-slate-800"><td class="py-2">EEG-Admin</td><td>All</td><td>All Master</td><td>assigned_driver / vehicle</td><td>—</td></tr>
+        <tr class="border-b border-slate-800"><td class="py-2">Security</td><td>Today's queue</td><td>—</td><td>checkout/checkin only</td><td>—</td></tr>
+        <tr><td class="py-2">System Admin</td><td>All</td><td>All</td><td>All</td><td>Yes</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- DEPLOYMENT CHECKLIST -->
+  <div class="card rounded-xl p-6">
+    <h2 class="text-2xl font-bold mb-4">🚀 G. Deployment Checklist</h2>
+    <ol class="text-sm space-y-2 ml-8 list-decimal text-slate-300">
+      <li>Test ทุก Screen ใน Edit mode + Preview mode</li>
+      <li>Test ทุก Flow (Magic Link, Notify, Audit) — ผ่าน Test pane</li>
+      <li>App.OnStart → set varCurrentUser = LookUp(EMP_Employee, employee_id = User().UserPrincipalName)</li>
+      <li>Set App Default Screen = scrLogin</li>
+      <li>App → Save → File → Save → Publish</li>
+      <li>App → Share → กำหนด Permission ตาม Security Role</li>
+      <li>สร้าง Production Environment แยกจาก Dev</li>
+      <li>Backup Solution → Export Managed Solution → Import to Production</li>
+      <li>เปิดให้ User ใช้งานจริง + Train Admin</li>
+    </ol>
+  </div>
+
+  <div class="text-center text-slate-500 text-xs py-6">
+    💡 คู่มือนี้สำหรับ Developer นำไปสร้างใน Power Apps Studio<br>
+    Schema ข้อมูลดูที่ <a href="architecture.html" class="text-indigo-400 underline">Architecture</a> · Dashboard ดูที่ <a href="powerbi.html" class="text-yellow-400 underline">Power BI</a>
+  </div>
+
+</div>
+
+</body>
+</html>

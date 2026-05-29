@@ -1,0 +1,112 @@
+[
+    {
+        "total_mileage":  45231,
+        "typeCode":  "VT004",
+        "color":  "เทา",
+        "brand":  "MITSUBISHI Xpander",
+        "seats":  7,
+        "plate":  "9กง-4153",
+        "province":  "ชลบุรี",
+        "code":  "V001",
+        "status":  "พร้อมใช้"
+    },
+    {
+        "total_mileage":  67890,
+        "typeCode":  "VT002",
+        "color":  "ขาว",
+        "brand":  "MITSUBISHI Triton",
+        "seats":  5,
+        "plate":  "ผจ-2452",
+        "province":  "ชลบุรี",
+        "code":  "V002",
+        "status":  "พร้อมใช้"
+    },
+    {
+        "total_mileage":  89012,
+        "typeCode":  "VT002",
+        "color":  "ดำ",
+        "brand":  "ISUZU D-Max",
+        "seats":  5,
+        "plate":  "ขถ-7100",
+        "province":  "ชลบุรี",
+        "code":  "V003",
+        "status":  "กำลังใช้งาน"
+    },
+    {
+        "total_mileage":  34567,
+        "typeCode":  "VT004",
+        "color":  "น้ำเงิน",
+        "brand":  "ISUZU MU-X",
+        "seats":  7,
+        "plate":  "ฉม-3748",
+        "province":  "ระยอง",
+        "code":  "V004",
+        "status":  "พร้อมใช้"
+    },
+    {
+        "total_mileage":  123456,
+        "typeCode":  "VT003",
+        "color":  "ขาว",
+        "brand":  "TOYOTA Commuter",
+        "seats":  12,
+        "plate":  "ผง-3102",
+        "province":  "ชลบุรี",
+        "code":  "V005",
+        "status":  "พร้อมใช้"
+    },
+    {
+        "total_mileage":  98765,
+        "typeCode":  "VT003",
+        "color":  "เงิน",
+        "brand":  "TOYOTA Hiace",
+        "seats":  12,
+        "plate":  "ขฉ-6388",
+        "province":  "กรุงเทพมหานคร",
+        "code":  "V006",
+        "status":  "พร้อมใช้"
+    },
+    {
+        "total_mileage":  156789,
+        "typeCode":  "VT002",
+        "color":  "แดง",
+        "brand":  "MITSUBISHI Triton",
+        "seats":  5,
+        "plate":  "กพ-2272",
+        "province":  "กรุงเทพมหานคร",
+        "code":  "V007",
+        "status":  "แจ้งซ่อม"
+    },
+    {
+        "total_mileage":  45000,
+        "typeCode":  "VT002",
+        "color":  "ขาว",
+        "brand":  "MITSUBISHI Triton",
+        "seats":  5,
+        "plate":  "ขย-4625",
+        "province":  "ชลบุรี",
+        "code":  "V008",
+        "status":  "พร้อมใช้"
+    },
+    {
+        "total_mileage":  78901,
+        "typeCode":  "VT002",
+        "color":  "เทา",
+        "brand":  "MITSUBISHI Triton",
+        "seats":  5,
+        "plate":  "มจ-2452",
+        "province":  "สมุทรปราการ",
+        "code":  "V009",
+        "status":  "พร้อมใช้"
+    },
+    {
+        "total_mileage":  23456,
+        "typeCode":  "VT001",
+        "color":  "ขาว",
+        "brand":  "TOYOTA Corolla",
+        "seats":  5,
+        "plate":  "9กง-4154",
+        "province":  "ชลบุรี",
+        "code":  "V010",
+        "status":  "พร้อมใช้"
+    }
+]

@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>แหล่งข้อมูล (Data Source) | ระบบไปดึงข้อมูลจากไหน</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="db.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{font-family:'Sarabun',sans-serif;background:#f8fafc}
+.mono{font-family:'JetBrains Mono',monospace}
+pre{background:#0f172a;color:#a3e635;padding:0.75rem;border-radius:.5rem;overflow:auto;font-size:.8rem;font-family:'JetBrains Mono',monospace;max-height:300px}
+.pulse-dot{width:8px;height:8px;border-radius:50%;background:#10b981;display:inline-block;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.flow-arrow{position:relative}
+.flow-arrow::after{content:'↓';display:block;text-align:center;color:#94a3b8;font-size:2rem;margin:0.5rem 0}
+.flow-arrow:last-child::after{display:none}
+</style>
+</head>
+<body class="text-slate-800">
+
+<!-- Top Bar -->
+<header class="bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white px-6 py-4 sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <a href="master.html" class="text-white/80 hover:text-white text-sm">← กลับหน้า Admin</a>
+      <div class="font-bold text-lg">🔍 แหล่งข้อมูล (Data Source)</div>
+      <span class="text-xs bg-white/20 px-2 py-0.5 rounded-full">ระบบดึงข้อมูลจากที่ไหน?</span>
+    </div>
+    <div class="flex items-center gap-2 text-sm">
+      <span class="pulse-dot"></span>
+      <span>API: localhost:8080</span>
+    </div>
+  </div>
+</header>
+
+<div class="max-w-7xl mx-auto p-6 space-y-6">
+
+  <!-- 1) สรุปสถาปัตยกรรม -->
+  <section class="bg-white rounded-2xl border-2 border-indigo-200 p-6">
+    <h2 class="text-2xl font-bold mb-4 flex items-center gap-2">
+      <span class="text-3xl">🏗️</span>
+      สถาปัตยกรรมข้อมูล 3 ชั้น (3-Tier Architecture)
+    </h2>
+
+    <!-- Layer 1: Frontend -->
+    <div class="flow-arrow">
+      <div class="bg-gradient-to-br from-amber-50 to-yellow-50 border-2 border-amber-300 rounded-xl p-5">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-12 h-12 rounded-full bg-amber-500 text-white grid place-items-center font-bold text-xl">1</div>
+          <div>
+            <div class="font-bold text-lg">🖥️ Frontend Layer (สิ่งที่ผู้ใช้เห็น)</div>
+            <div class="text-sm text-slate-600">HTML + JavaScript ที่รันในเบราว์เซอร์</div>
+          </div>
+        </div>
+        <div class="grid md:grid-cols-4 gap-2 text-xs">
+          <div class="bg-white border border-amber-200 rounded-lg p-2">📋 index.html<br><span class="text-slate-500">Login</span></div>
+          <div class="bg-white border border-amber-200 rounded-lg p-2">👤 employee.html<br><span class="text-slate-500">ส่งคำขอ</span></div>
+          <div class="bg-white border border-amber-200 rounded-lg p-2">👔 supervisor.html<br><span class="text-slate-500">อนุมัติ</span></div>
+          <div class="bg-white border border-amber-200 rounded-lg p-2">🎯 eeg.html<br><span class="text-slate-500">จัดรถ</span></div>
+          <div class="bg-white border border-amber-200 rounded-lg p-2">🗂️ master.html<br><span class="text-slate-500">Admin</span></div>
+          <div class="bg-white border border-amber-200 rounded-lg p-2">🛡️ security.html<br><span class="text-slate-500">รปภ.</span></div>
+          <div class="bg-white border border-amber-200 rounded-lg p-2">📊 dashboard.html<br><span class="text-slate-500">รายงาน</span></div>
+          <div class="bg-white border border-amber-200 rounded-lg p-2">📜 logs.html<br><span class="text-slate-500">Audit Log</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Layer 2: API -->
+    <div class="flow-arrow">
+      <div class="bg-gradient-to-br from-blue-50 to-cyan-50 border-2 border-blue-300 rounded-xl p-5">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-12 h-12 rounded-full bg-blue-500 text-white grid place-items-center font-bold text-xl">2</div>
+          <div>
+            <div class="font-bold text-lg">📡 API Layer (ตัวกลาง)</div>
+            <div class="text-sm text-slate-600">PowerShell HttpListener — รัน serve_api.ps1 (port 8080)</div>
+          </div>
+        </div>
+        <div class="grid md:grid-cols-2 gap-3 text-sm">
+          <div class="bg-white border border-blue-200 rounded-lg p-3">
+            <div class="font-bold text-blue-700 mb-1">📡 Endpoints</div>
+            <div class="text-xs space-y-0.5 mono">
+              <div>GET    /api/{table}</div>
+              <div>GET    /api/{table}/{id}</div>
+              <div>POST   /api/{table}</div>
+              <div>PUT    /api/{table}/{id}</div>
+              <div>DELETE /api/{table}/{id}</div>
+            </div>
+          </div>
+          <div class="bg-white border border-blue-200 rounded-lg p-3">
+            <div class="font-bold text-blue-700 mb-1">⚙️ ตัวกลาง</div>
+            <div class="text-xs space-y-1">
+              <div>📍 <b>URL:</b> http://localhost:8080</div>
+              <div>🔓 <b>CORS:</b> Enabled</div>
+              <div>📄 <b>Format:</b> JSON</div>
+              <div>🔒 <b>Auth:</b> localStorage Session</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Layer 3: Storage -->
+    <div class="flow-arrow">
+      <div class="bg-gradient-to-br from-emerald-50 to-green-50 border-2 border-emerald-300 rounded-xl p-5">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-12 h-12 rounded-full bg-emerald-500 text-white grid place-items-center font-bold text-xl">3</div>
+          <div>
+            <div class="font-bold text-lg">💾 Storage Layer (ที่เก็บข้อมูลจริง)</div>
+            <div class="text-sm text-slate-600">JSON Files ใน <span class="mono text-xs">data/</span> folder</div>
+          </div>
+        </div>
+        <div class="bg-white border border-emerald-200 rounded-lg p-3 text-xs mono space-y-0.5">
+          <div class="text-slate-600 mb-1">📂 C:\Users\PC\Desktop\โปรเจคเติ้ล\offsite_demo\data\</div>
+          <div>├── 📋 offsite-requests.json</div>
+          <div>├── 🚗 vehicle-requests.json</div>
+          <div>├── 👥 employees.json</div>
+          <div>├── 🛡️ security-guards.json</div>
+          <div>├── 👨‍✈️ drivers.json</div>
+          <div>├── 🏢 departments.json</div>
+          <div>├── 🚗 vehicles.json</div>
+          <div>├── 🚙 vehicle-types.json</div>
+          <div>├── 🎯 trip-types.json</div>
+          <div>├── 🗺️ provinces.json</div>
+          <div>└── 📜 audit-logs.json</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2) ตารางสรุป — แต่ละหน้าใช้ข้อมูลอะไร -->
+  <section class="bg-white rounded-2xl border p-6">
+    <h2 class="text-2xl font-bold mb-4 flex items-center gap-2">
+      <span class="text-3xl">📋</span>
+      ตารางสรุป — แต่ละหน้าดึงข้อมูลจากไหน
+    </h2>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-slate-100 text-left text-xs">
+          <tr>
+            <th class="p-3">หน้า (Page)</th>
+            <th class="p-3">เรียก API</th>
+            <th class="p-3">ไฟล์ JSON ที่อ่าน</th>
+            <th class="p-3">ใช้ทำอะไร</th>
+            <th class="p-3 text-center">ทดสอบ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="border-b hover:bg-slate-50">
+            <td class="p-3 font-bold">📋 index.html<br><span class="text-xs text-slate-500">Login</span></td>
+            <td class="p-3 mono text-xs">
+              GET /api/employees/{id}<br>
+              GET /api/security-guards/{id}<br>
+              POST /api/audit-logs
+            </td>
+            <td class="p-3 text-xs">employees.json<br>security-guards.json<br>audit-logs.json</td>
+            <td class="p-3 text-xs">ตรวจรหัส+PIN ก่อน Login</td>
+            <td class="p-3 text-center"><button onclick="testAPI('employees')" class="px-2 py-1 bg-indigo-600 text-white rounded text-xs">▶ Test</button></td>
+          </tr>
+          <tr class="border-b hover:bg-slate-50">
+            <td class="p-3 font-bold">👤 employee.html<br><span class="text-xs text-slate-500">ส่งคำขอ</span></td>
+            <td class="p-3 mono text-xs">
+              GET /api/employees<br>
+              GET /api/vehicles<br>
+              POST /api/offsite-requests
+            </td>
+            <td class="p-3 text-xs">employees.json<br>vehicles.json<br>offsite-requests.json</td>
+            <td class="p-3 text-xs">เลือกผู้ร่วม + ส่งคำขอเดินทาง</td>
+            <td class="p-3 text-center"><button onclick="testAPI('offsite-requests')" class="px-2 py-1 bg-indigo-600 text-white rounded text-xs">▶ Test</button></td>
+          </tr>
+          <tr class="border-b hover:bg-slate-50">
+            <td class="p-3 font-bold">👔 supervisor.html<br><span class="text-xs text-slate-500">อนุมัติ</span></td>
+            <td class="p-3 mono text-xs">
+              GET /api/offsite-requests<br>
+              GET /api/employees<br>
+              PUT /api/offsite-requests/{id}
+            </td>
+            <td class="p-3 text-xs">offsite-requests.json<br>employees.json</td>
+            <td class="p-3 text-xs">หัวหน้าอนุมัติคำขอ → ส่ง EEG</td>
+            <td class="p-3 text-center"><button onclick="testAPI('offsite-requests')" class="px-2 py-1 bg-indigo-600 text-white rounded text-xs">▶ Test</button></td>
+          </tr>
+          <tr class="border-b hover:bg-slate-50">
+            <td class="p-3 font-bold">🎯 eeg.html<br><span class="text-xs text-slate-500">Match Panel</span></td>
+            <td class="p-3 mono text-xs">
+              GET /api/offsite-requests<br>
+              GET /api/vehicles<br>
+              GET /api/drivers<br>
+              GET /api/employees<br>
+              PUT /api/offsite-requests/{id}
+            </td>
+            <td class="p-3 text-xs">offsite-requests.json<br>vehicles.json<br>drivers.json<br>employees.json</td>
+            <td class="p-3 text-xs">จัดคน+รถให้คำขอ</td>
+            <td class="p-3 text-center"><button onclick="testAPI('drivers')" class="px-2 py-1 bg-indigo-600 text-white rounded text-xs">▶ Test</button></td>
+          </tr>
+          <tr class="border-b hover:bg-slate-50">
+            <td class="p-3 font-bold">🗂️ master.html<br><span class="text-xs text-slate-500">Admin</span></td>
+            <td class="p-3 mono text-xs">
+              GET /api/departments<br>
+              GET /api/employees<br>
+              GET /api/vehicles<br>
+              GET /api/drivers<br>
+              GET /api/security-guards<br>
+              (+CRUD ทุกตาราง)
+            </td>
+            <td class="p-3 text-xs">ทุกไฟล์ JSON (11 ไฟล์)</td>
+            <td class="p-3 text-xs">จัดการข้อมูลพื้นฐาน CRUD</td>
+            <td class="p-3 text-center"><button onclick="testAPI('departments')" class="px-2 py-1 bg-indigo-600 text-white rounded text-xs">▶ Test</button></td>
+          </tr>
+          <tr class="border-b hover:bg-slate-50">
+            <td class="p-3 font-bold">🛡️ security.html<br><span class="text-xs text-slate-500">รปภ.</span></td>
+            <td class="p-3 mono text-xs">
+              GET /api/offsite-requests<br>
+              GET /api/vehicles<br>
+              GET /api/drivers<br>
+              PUT /api/offsite-requests/{id}
+            </td>
+            <td class="p-3 text-xs">offsite-requests.json<br>vehicles.json<br>drivers.json</td>
+            <td class="p-3 text-xs">Check-Out/Check-In รถ</td>
+            <td class="p-3 text-center"><button onclick="testAPI('vehicles')" class="px-2 py-1 bg-indigo-600 text-white rounded text-xs">▶ Test</button></td>
+          </tr>
+          <tr class="border-b hover:bg-slate-50">
+            <td class="p-3 font-bold">📊 dashboard.html<br><span class="text-xs text-slate-500">รายงาน</span></td>
+            <td class="p-3 mono text-xs">
+              GET /api/offsite-requests<br>
+              GET /api/vehicle-requests
+            </td>
+            <td class="p-3 text-xs">offsite-requests.json<br>vehicle-requests.json</td>
+            <td class="p-3 text-xs">KPI + กราฟ + Export</td>
+            <td class="p-3 text-center"><button onclick="testAPI('offsite-requests')" class="px-2 py-1 bg-indigo-600 text-white rounded text-xs">▶ Test</button></td>
+          </tr>
+          <tr class="border-b hover:bg-slate-50">
+            <td class="p-3 font-bold">📜 logs.html<br><span class="text-xs text-slate-500">Audit Log</span></td>
+            <td class="p-3 mono text-xs">
+              GET /api/audit-logs<br>
+              GET /api/employees<br>
+              GET /api/offsite-requests
+            </td>
+            <td class="p-3 text-xs">audit-logs.json<br>employees.json<br>offsite-requests.json</td>
+            <td class="p-3 text-xs">ดูประวัติทุกการกระทำ</td>
+            <td class="p-3 text-center"><button onclick="testAPI('audit-logs')" class="px-2 py-1 bg-indigo-600 text-white rounded text-xs">▶ Test</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3) ทดสอบดึงข้อมูล Live -->
+  <section class="bg-white rounded-2xl border p-6">
+    <h2 class="text-2xl font-bold mb-4 flex items-center gap-2">
+      <span class="text-3xl">🧪</span>
+      ทดสอบดึงข้อมูลจาก API จริง (Live Test)
+    </h2>
+    <p class="text-sm text-slate-600 mb-3">คลิกปุ่ม "▶ Test" ในตารางด้านบน หรือเลือก endpoint:</p>
+
+    <div class="grid md:grid-cols-3 gap-2 mb-3">
+      <button onclick="testAPI('employees')" class="p-3 border rounded-lg hover:bg-indigo-50 hover:border-indigo-400 text-left">
+        <div class="font-bold text-sm">👥 employees</div>
+        <div class="text-xs text-slate-500 mono">/api/employees</div>
+      </button>
+      <button onclick="testAPI('vehicles')" class="p-3 border rounded-lg hover:bg-indigo-50 hover:border-indigo-400 text-left">
+        <div class="font-bold text-sm">🚗 vehicles</div>
+        <div class="text-xs text-slate-500 mono">/api/vehicles</div>
+      </button>
+      <button onclick="testAPI('drivers')" class="p-3 border rounded-lg hover:bg-indigo-50 hover:border-indigo-400 text-left">
+        <div class="font-bold text-sm">👨‍✈️ drivers</div>
+        <div class="text-xs text-slate-500 mono">/api/drivers</div>
+      </button>
+      <button onclick="testAPI('departments')" class="p-3 border rounded-lg hover:bg-indigo-50 hover:border-indigo-400 text-left">
+        <div class="font-bold text-sm">🏢 departments</div>
+        <div class="text-xs text-slate-500 mono">/api/departments</div>
+      </button>
+      <button onclick="testAPI('offsite-requests')" class="p-3 border rounded-lg hover:bg-indigo-50 hover:border-indigo-400 text-left">
+        <div class="font-bold text-sm">📋 offsite-requests</div>
+        <div class="text-xs text-slate-500 mono">/api/offsite-requests</div>
+      </button>
+      <button onclick="testAPI('security-guards')" class="p-3 border rounded-lg hover:bg-indigo-50 hover:border-indigo-400 text-left">
+        <div class="font-bold text-sm">🛡️ security-guards</div>
+        <div class="text-xs text-slate-500 mono">/api/security-guards</div>
+      </button>
+      <button onclick="testAPI('vehicle-types')" class="p-3 border rounded-lg hover:bg-indigo-50 hover:border-indigo-400 text-left">
+        <div class="font-bold text-sm">🚙 vehicle-types</div>
+        <div class="text-xs text-slate-500 mono">/api/vehicle-types</div>
+      </button>
+      <button onclick="testAPI('trip-types')" class="p-3 border rounded-lg hover:bg-indigo-50 hover:border-indigo-400 text-left">
+        <div class="font-bold text-sm">🎯 trip-types</div>
+        <div class="text-xs text-slate-500 mono">/api/trip-types</div>
+      </button>
+      <button onclick="testAPI('audit-logs')" class="p-3 border rounded-lg hover:bg-indigo-50 hover:border-indigo-400 text-left">
+        <div class="font-bold text-sm">📜 audit-logs</div>
+        <div class="text-xs text-slate-500 mono">/api/audit-logs</div>
+      </button>
+    </div>
+
+    <!-- Test Result -->
+    <div id="test-result-card" class="hidden mt-4 border-2 border-emerald-200 bg-emerald-50/30 rounded-xl p-4">
+      <div class="flex items-center justify-between mb-2">
+        <div class="font-bold flex items-center gap-2">
+          <span class="text-2xl">📡</span>
+          <span id="result-endpoint" class="mono text-sm">—</span>
+        </div>
+        <span id="result-status" class="text-xs font-bold px-2 py-1 bg-emerald-100 text-emerald-700 rounded-full">—</span>
+      </div>
+      <div class="flex items-center gap-4 mb-2 text-xs">
+        <div>⏱️ <span id="result-time">—</span></div>
+        <div>📊 <span id="result-count">—</span> รายการ</div>
+        <div>💾 <span id="result-size">—</span></div>
+      </div>
+      <pre id="result-data">⏳ กำลังโหลด...</pre>
+    </div>
+  </section>
+
+  <!-- 4) ตัวอย่างโค้ดดึงข้อมูล -->
+  <section class="bg-white rounded-2xl border p-6">
+    <h2 class="text-2xl font-bold mb-4 flex items-center gap-2">
+      <span class="text-3xl">💻</span>
+      โค้ดที่ใช้ดึงข้อมูล (Real Code)
+    </h2>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div>
+        <div class="font-bold mb-2 text-sm">🔹 ดึงข้อมูลทั้งหมด</div>
+        <pre>// ใน HTML page
+&lt;script src="db.js"&gt;&lt;/script&gt;
+
+// JavaScript
+const employees = await DB.list('employees');
+const vehicles = await DB.list('vehicles');
+console.log(employees);
+// → [{ id: '01905', name: '...', ... }, ...]</pre>
+      </div>
+      <div>
+        <div class="font-bold mb-2 text-sm">🔹 ดึงข้อมูลตาม ID</div>
+        <pre>// หาพนักงานคนเดียว
+const emp = await DB.get('employees', '01905');
+// → { id: '01905', name: 'นางสาวกัญญา...', ... }
+
+// หารถคันเดียว
+const v = await DB.get('vehicles', 'V001');
+// → { plate: '9กง-4153', province: 'ชลบุรี', ... }</pre>
+      </div>
+      <div>
+        <div class="font-bold mb-2 text-sm">🔹 เพิ่มข้อมูลใหม่</div>
+        <pre>await DB.add('offsite-requests', {
+  request_id: 'OS-202605-9999',
+  requester_id: '00309',
+  destination: 'เมืองทองธานี',
+  status: 'Pending',
+  ...
+});
+// API: POST /api/offsite-requests
+// → เขียนลง offsite-requests.json</pre>
+      </div>
+      <div>
+        <div class="font-bold mb-2 text-sm">🔹 อัปเดต (เช่น อนุมัติ)</div>
+        <pre>await DB.update('offsite-requests', id, {
+  ...currentReq,
+  status: 'Approved',
+  approved_by: '00100',
+  approved_at: new Date().toISOString()
+});
+// API: PUT /api/offsite-requests/OS-...
+// → แก้ไขใน offsite-requests.json</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4.5) Production vs Demo — Power Platform Integration -->
+  <section class="bg-white rounded-2xl border-2 border-purple-300 p-6">
+    <h2 class="text-2xl font-bold mb-2 flex items-center gap-2">
+      <span class="text-3xl">⚡</span>
+      Demo (ปัจจุบัน) vs Production (Power Platform)
+    </h2>
+    <p class="text-sm text-slate-600 mb-4">ระบบนี้เป็น <b>Demo จำลอง</b> ที่ใช้ JSON Files แทน — เพื่อให้นำเสนอ/ทดสอบได้โดยไม่ต้องเสียค่า License</p>
+
+    <div class="grid md:grid-cols-2 gap-4">
+      <!-- Demo (Current) -->
+      <div class="bg-gradient-to-br from-amber-50 to-yellow-50 border-2 border-amber-300 rounded-xl p-4">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="text-2xl">🧪</span>
+          <div>
+            <div class="font-bold text-amber-900">Demo (ที่ใช้อยู่)</div>
+            <div class="text-xs text-amber-700">ระบบจำลอง — เพื่อสาธิตและทดสอบ</div>
+          </div>
+        </div>
+        <table class="w-full text-xs">
+          <tr class="border-b border-amber-200"><td class="py-1.5 font-bold w-1/3">Frontend</td><td>HTML + TailwindCSS + Vanilla JS</td></tr>
+          <tr class="border-b border-amber-200"><td class="py-1.5 font-bold">API</td><td>PowerShell HttpListener (port 8080)</td></tr>
+          <tr class="border-b border-amber-200"><td class="py-1.5 font-bold">Database</td><td>JSON Files (data/*.json)</td></tr>
+          <tr class="border-b border-amber-200"><td class="py-1.5 font-bold">Email</td><td>Mock (ไม่ส่งจริง)</td></tr>
+          <tr class="border-b border-amber-200"><td class="py-1.5 font-bold">Auth</td><td>localStorage Session</td></tr>
+          <tr class="border-b border-amber-200"><td class="py-1.5 font-bold">Cost</td><td>0 บาท (รันบนเครื่องตัวเอง)</td></tr>
+          <tr><td class="py-1.5 font-bold">เหมาะกับ</td><td>นำเสนอ, Prototype, ทดสอบ Flow</td></tr>
+        </table>
+      </div>
+
+      <!-- Production (Power Platform) -->
+      <div class="bg-gradient-to-br from-purple-50 to-indigo-50 border-2 border-purple-300 rounded-xl p-4">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="text-2xl">⚡</span>
+          <div>
+            <div class="font-bold text-purple-900">Production (เป้าหมายจริง)</div>
+            <div class="text-xs text-purple-700">Microsoft Power Platform Suite</div>
+          </div>
+        </div>
+        <table class="w-full text-xs">
+          <tr class="border-b border-purple-200"><td class="py-1.5 font-bold w-1/3">Frontend</td><td><b>Power Apps</b> (Canvas + Model-driven)</td></tr>
+          <tr class="border-b border-purple-200"><td class="py-1.5 font-bold">API</td><td><b>Dataverse Web API</b> (Native)</td></tr>
+          <tr class="border-b border-purple-200"><td class="py-1.5 font-bold">Database</td><td><b>Dataverse Tables</b> (Azure-backed)</td></tr>
+          <tr class="border-b border-purple-200"><td class="py-1.5 font-bold">Email</td><td><b>Power Automate</b> + Outlook</td></tr>
+          <tr class="border-b border-purple-200"><td class="py-1.5 font-bold">Auth</td><td><b>Azure AD</b> (SSO) + MFA</td></tr>
+          <tr class="border-b border-purple-200"><td class="py-1.5 font-bold">Cost</td><td>~600฿/user/เดือน (Power Apps Premium)</td></tr>
+          <tr><td class="py-1.5 font-bold">เหมาะกับ</td><td>ใช้งานจริง, Production deployment</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Migration Map -->
+    <div class="mt-5 bg-slate-50 border border-slate-200 rounded-xl p-4">
+      <div class="font-bold mb-3 flex items-center gap-2">
+        <span class="text-xl">🔄</span>
+        <span>การ Migrate จาก Demo → Production</span>
+      </div>
+      <div class="grid md:grid-cols-3 gap-3 text-xs">
+        <div class="bg-white border rounded-lg p-3">
+          <div class="font-bold text-amber-700">📋 ขั้นที่ 1: Schema</div>
+          <div class="mt-1 text-slate-600">
+            ตาราง JSON (data/*.json) → สร้าง <b>Dataverse Tables</b> ด้วย Schema เดียวกัน<br>
+            <span class="text-emerald-600">✓ มี Excel Template เตรียมแล้ว ในโฟลเดอร์ dataverse_import/</span>
+          </div>
+        </div>
+        <div class="bg-white border rounded-lg p-3">
+          <div class="font-bold text-blue-700">🔄 ขั้นที่ 2: Data Import</div>
+          <div class="mt-1 text-slate-600">
+            Import ข้อมูลจาก JSON → CSV → Dataverse<br>
+            <span class="text-emerald-600">✓ ใช้ Power Query หรือ Dataflow</span>
+          </div>
+        </div>
+        <div class="bg-white border rounded-lg p-3">
+          <div class="font-bold text-purple-700">⚡ ขั้นที่ 3: Power Apps</div>
+          <div class="mt-1 text-slate-600">
+            สร้าง Canvas App ตาม Mockup ของ HTML นี้<br>
+            <span class="text-emerald-600">✓ มี Guide ในไฟล์ powerapps.html</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mapping Table -->
+    <div class="mt-4">
+      <div class="font-bold mb-2 flex items-center gap-2">
+        <span class="text-xl">📊</span>
+        <span>Mapping ตาราง: Demo (JSON) ↔ Production (Dataverse)</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs border">
+          <thead class="bg-slate-100">
+            <tr>
+              <th class="p-2 text-left">หน้าที่</th>
+              <th class="p-2 text-left">Demo (JSON file)</th>
+              <th class="p-2 text-left">Production (Dataverse Table)</th>
+              <th class="p-2 text-left">Power Apps Screen</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="border-b"><td class="p-2 font-bold">คำขอเดินทาง</td><td class="mono">data/offsite-requests.json</td><td class="mono">tbk_offsiterequest</td><td>OffsiteRequestForm</td></tr>
+            <tr class="border-b"><td class="p-2 font-bold">คำขอใช้รถ</td><td class="mono">data/vehicle-requests.json</td><td class="mono">tbk_vehiclerequest</td><td>VehicleRequestForm</td></tr>
+            <tr class="border-b"><td class="p-2 font-bold">พนักงาน</td><td class="mono">data/employees.json</td><td class="mono">tbk_employee</td><td>EmployeeList</td></tr>
+            <tr class="border-b"><td class="p-2 font-bold">คนขับ</td><td class="mono">data/drivers.json</td><td class="mono">tbk_driver</td><td>DriverList</td></tr>
+            <tr class="border-b"><td class="p-2 font-bold">รถ</td><td class="mono">data/vehicles.json</td><td class="mono">tbk_vehicle</td><td>VehicleList</td></tr>
+            <tr class="border-b"><td class="p-2 font-bold">แผนก</td><td class="mono">data/departments.json</td><td class="mono">tbk_department</td><td>(Reference table)</td></tr>
+            <tr class="border-b"><td class="p-2 font-bold">รปภ.</td><td class="mono">data/security-guards.json</td><td class="mono">tbk_securityguard</td><td>SecurityScreen</td></tr>
+            <tr class="border-b"><td class="p-2 font-bold">Audit Log</td><td class="mono">data/audit-logs.json</td><td class="mono">tbk_auditlog</td><td>(Auto by Power Automate)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Power Platform Components -->
+    <div class="mt-4 grid md:grid-cols-4 gap-3">
+      <div class="bg-purple-100 border border-purple-300 rounded-xl p-3">
+        <div class="text-2xl mb-1">📱</div>
+        <div class="font-bold text-sm">Power Apps</div>
+        <div class="text-[10px] text-slate-600 mt-1">หน้าจอ Canvas App ที่ผู้ใช้กรอกฟอร์ม</div>
+        <a href="powerapps.html" class="text-[10px] text-purple-700 hover:underline mt-1 inline-block">→ ดู Guide</a>
+      </div>
+      <div class="bg-blue-100 border border-blue-300 rounded-xl p-3">
+        <div class="text-2xl mb-1">💾</div>
+        <div class="font-bold text-sm">Dataverse</div>
+        <div class="text-[10px] text-slate-600 mt-1">ฐานข้อมูล Cloud-based ของ MS</div>
+        <a href="architecture.html" class="text-[10px] text-blue-700 hover:underline mt-1 inline-block">→ ดู Schema</a>
+      </div>
+      <div class="bg-emerald-100 border border-emerald-300 rounded-xl p-3">
+        <div class="text-2xl mb-1">⚡</div>
+        <div class="font-bold text-sm">Power Automate</div>
+        <div class="text-[10px] text-slate-600 mt-1">Workflow + Email Notification</div>
+        <span class="text-[10px] text-emerald-700">→ Magic Link Flow</span>
+      </div>
+      <div class="bg-amber-100 border border-amber-300 rounded-xl p-3">
+        <div class="text-2xl mb-1">📊</div>
+        <div class="font-bold text-sm">Power BI</div>
+        <div class="text-[10px] text-slate-600 mt-1">Dashboard + รายงาน</div>
+        <a href="powerbi.html" class="text-[10px] text-amber-700 hover:underline mt-1 inline-block">→ ดู Design</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4.6) Live Data Tables — Power Apps Style -->
+  <section class="bg-white rounded-2xl border-2 border-purple-300 p-6">
+    <h2 class="text-2xl font-bold mb-2 flex items-center gap-2">
+      <span class="text-3xl">📊</span>
+      ตารางข้อมูล (จำลองว่ามาจาก Power Apps Dataverse)
+    </h2>
+    <p class="text-sm text-slate-600 mb-4">
+      ในระบบ Production ข้อมูลทั้งหมดเก็บใน <b>Power Apps / Dataverse Tables</b> — ที่นี่จำลองการแสดงผลแบบเดียวกับ Power Apps Gallery
+    </p>
+
+    <!-- Tab Buttons -->
+    <div class="flex flex-wrap gap-2 mb-4 border-b">
+      <button onclick="showTable('employees')" id="tab-employees" class="tab-data px-4 py-2 text-sm font-bold border-b-2 border-purple-600 text-purple-700">
+        👥 พนักงาน
+      </button>
+      <button onclick="showTable('drivers')" id="tab-drivers" class="tab-data px-4 py-2 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-purple-700">
+        👨‍✈️ คนขับ
+      </button>
+      <button onclick="showTable('vehicles')" id="tab-vehicles" class="tab-data px-4 py-2 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-purple-700">
+        🚗 รถ
+      </button>
+      <button onclick="showTable('departments')" id="tab-departments" class="tab-data px-4 py-2 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-purple-700">
+        🏢 แผนก
+      </button>
+      <button onclick="showTable('security-guards')" id="tab-security-guards" class="tab-data px-4 py-2 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-purple-700">
+        🛡️ รปภ.
+      </button>
+    </div>
+
+    <!-- Data Source Info -->
+    <div id="data-source-info" class="bg-gradient-to-r from-purple-50 to-indigo-50 border border-purple-200 rounded-xl p-3 mb-3 text-sm">
+      <div class="flex items-center gap-3 flex-wrap">
+        <span class="text-2xl">⚡</span>
+        <div class="flex-1 min-w-[200px]">
+          <div class="font-bold text-purple-900">
+            Source: <span id="source-table" class="mono">tbk_employee</span>
+          </div>
+          <div class="text-[11px] text-purple-700">
+            Power Apps Dataverse Table · <span id="source-count">25</span> records · Sync from <span id="source-file" class="mono text-xs">data/employees.json</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="refreshTable()" class="text-xs px-3 py-1.5 bg-purple-600 text-white rounded-lg hover:bg-purple-700">🔄 Refresh</button>
+          <span class="pulse-dot"></span>
+          <span class="text-xs text-emerald-700">Live</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table Container -->
+    <div class="overflow-x-auto bg-white border-2 border-purple-200 rounded-xl">
+      <div id="table-container">
+        <div class="p-8 text-center text-slate-400">⏳ กำลังโหลด...</div>
+      </div>
+    </div>
+
+    <!-- Power Apps Code Example -->
+    <details class="mt-4">
+      <summary class="cursor-pointer font-bold text-sm text-purple-700 hover:underline">▸ ดูตัวอย่าง Power Apps Formula ที่จะใช้ดึงข้อมูลนี้</summary>
+      <div class="mt-2 grid md:grid-cols-2 gap-3">
+        <div>
+          <div class="text-xs font-bold mb-1">⚡ Power Apps (Power Fx)</div>
+          <pre>// ใน Power Apps Canvas App
+// Gallery1.Items =
+Filter(
+  tbk_employee,
+  tbk_active = true &&
+  tbk_dept = User().Department
+)
+
+// แสดงในตาราง:
+// - tbk_id      → รหัสพนักงาน
+// - tbk_name    → ชื่อ-นามสกุล
+// - tbk_dept    → แผนก
+// - tbk_role    → บทบาท</pre>
+        </div>
+        <div>
+          <div class="text-xs font-bold mb-1">💾 SharePoint List / Dataverse</div>
+          <pre>// หรือใน SharePoint List
+SharePointList.GetItems()
+
+// หรือ Dataverse Web API
+GET https://[org].crm.dynamics.com/
+  api/data/v9.2/tbk_employees
+  ?$select=tbk_id,tbk_name,tbk_dept
+  ?$filter=tbk_active eq true</pre>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- 4.7) Database / SQL — เทียบกับ Production -->
+  <section class="bg-white rounded-2xl border-2 border-cyan-300 p-6">
+    <h2 class="text-2xl font-bold mb-2 flex items-center gap-2">
+      <span class="text-3xl">🗄️</span>
+      Database / SQL Schema
+    </h2>
+    <p class="text-sm text-slate-600 mb-4">
+      ถ้าไม่ใช้ Dataverse — สามารถ Migrate ไปใช้ <b>SQL Server / MySQL / PostgreSQL</b> ก็ได้
+      <br>Schema ข้างล่างนี้ออกแบบให้ตรงกับโครงสร้าง JSON ทั้ง 11 ตาราง
+    </p>
+
+    <!-- ERD (Entity Relationship Diagram) -->
+    <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-4">
+      <div class="font-bold mb-3 flex items-center gap-2">
+        <span class="text-xl">🔗</span>
+        <span>ความสัมพันธ์ระหว่างตาราง (ERD)</span>
+      </div>
+      <div class="mono text-xs leading-relaxed bg-white border rounded p-3 overflow-x-auto">
+<span class="text-blue-600">department</span> (1) ──&lt; (N) <span class="text-blue-600">employee</span>
+                          │
+                          ├──&lt; (N) <span class="text-emerald-600">offsite_request</span> (as requester)
+                          │           │
+                          │           ├──&gt; (1) <span class="text-rose-600">driver</span>      (assigned)
+                          │           ├──&gt; (1) <span class="text-rose-600">vehicle</span>     (assigned)
+                          │           ├──&gt; (1) <span class="text-blue-600">employee</span>    (approver_1)
+                          │           ├──&gt; (1) <span class="text-blue-600">employee</span>    (approver_2)
+                          │           ├──&gt; (1) <span class="text-amber-600">security</span>   (checkout_by)
+                          │           └──&gt; (1) <span class="text-amber-600">security</span>   (checkin_by)
+                          │
+                          └──&lt; (N) <span class="text-emerald-600">audit_log</span> (as actor)
+
+<span class="text-purple-600">vehicle_type</span> (1) ──&lt; (N) <span class="text-rose-600">vehicle</span>
+<span class="text-purple-600">trip_type</span>    (1) ──&lt; (N) <span class="text-emerald-600">offsite_request</span>
+<span class="text-purple-600">province</span>     (1) ──&lt; (N) <span class="text-rose-600">vehicle</span></div>
+    </div>
+
+    <!-- CREATE TABLE Statements -->
+    <div class="mb-4">
+      <div class="font-bold mb-2 flex items-center gap-2">
+        <span class="text-xl">📄</span>
+        <span>SQL CREATE TABLE (ตัวอย่าง)</span>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-3">
+        <!-- 1. department -->
+        <div>
+          <div class="text-xs font-bold text-blue-700 mb-1">📁 1. departments</div>
+          <pre>CREATE TABLE departments (
+  code         VARCHAR(10)  PRIMARY KEY,
+  name_th      VARCHAR(200) NOT NULL,
+  name_en      VARCHAR(200),
+  short        VARCHAR(10)  UNIQUE,
+  head_employee_id VARCHAR(10),
+  active       BOOLEAN      DEFAULT TRUE,
+  created_at   TIMESTAMP    DEFAULT NOW()
+);</pre>
+        </div>
+
+        <!-- 2. employees -->
+        <div>
+          <div class="text-xs font-bold text-blue-700 mb-1">👥 2. employees</div>
+          <pre>CREATE TABLE employees (
+  id           VARCHAR(10)  PRIMARY KEY,
+  name         VARCHAR(200) NOT NULL,
+  email        VARCHAR(200) UNIQUE,
+  phone        VARCHAR(20),
+  dept         VARCHAR(10)  REFERENCES departments(short),
+  type         ENUM('admin','eeg','supervisor','regular','intern'),
+  role         VARCHAR(50),
+  position     VARCHAR(200),
+  sup1         VARCHAR(10),
+  pwd          VARCHAR(255) NOT NULL,
+  active       BOOLEAN      DEFAULT TRUE,
+  created_at   TIMESTAMP    DEFAULT NOW()
+);
+CREATE INDEX idx_emp_dept ON employees(dept);
+CREATE INDEX idx_emp_type ON employees(type);</pre>
+        </div>
+
+        <!-- 3. drivers -->
+        <div>
+          <div class="text-xs font-bold text-rose-700 mb-1">👨‍✈️ 3. drivers</div>
+          <pre>CREATE TABLE drivers (
+  id           VARCHAR(10)  PRIMARY KEY,
+  name         VARCHAR(200) NOT NULL,
+  nickname     VARCHAR(50),
+  phone        VARCHAR(20),
+  license_no   VARCHAR(50),
+  active       BOOLEAN      DEFAULT TRUE,
+  created_at   TIMESTAMP    DEFAULT NOW()
+);</pre>
+        </div>
+
+        <!-- 4. vehicles -->
+        <div>
+          <div class="text-xs font-bold text-rose-700 mb-1">🚗 4. vehicles</div>
+          <pre>CREATE TABLE vehicles (
+  code         VARCHAR(10)  PRIMARY KEY,
+  plate        VARCHAR(20)  UNIQUE NOT NULL,
+  province     VARCHAR(50),
+  brand        VARCHAR(200),
+  type_code    VARCHAR(10)  REFERENCES vehicle_types(code),
+  seats        INT,
+  color        VARCHAR(50),
+  status       ENUM('พร้อมใช้','กำลังใช้งาน','แจ้งซ่อม','ปลดระวาง'),
+  created_at   TIMESTAMP    DEFAULT NOW()
+);</pre>
+        </div>
+
+        <!-- 5. vehicle_types -->
+        <div>
+          <div class="text-xs font-bold text-purple-700 mb-1">🚙 5. vehicle_types</div>
+          <pre>CREATE TABLE vehicle_types (
+  code         VARCHAR(10)  PRIMARY KEY,
+  name         VARCHAR(200) NOT NULL,
+  description  TEXT
+);</pre>
+        </div>
+
+        <!-- 6. trip_types -->
+        <div>
+          <div class="text-xs font-bold text-purple-700 mb-1">🎯 6. trip_types</div>
+          <pre>CREATE TABLE trip_types (
+  code             VARCHAR(10)  PRIMARY KEY,
+  name             VARCHAR(200) NOT NULL,
+  category         VARCHAR(50),
+  require_approval BOOLEAN      DEFAULT TRUE,
+  fuel_allowance   BOOLEAN      DEFAULT FALSE,
+  active           BOOLEAN      DEFAULT TRUE
+);</pre>
+        </div>
+
+        <!-- 7. security_guards -->
+        <div>
+          <div class="text-xs font-bold text-amber-700 mb-1">🛡️ 7. security_guards</div>
+          <pre>CREATE TABLE security_guards (
+  id           VARCHAR(10)  PRIMARY KEY,
+  name         VARCHAR(200) NOT NULL,
+  gate         VARCHAR(100),
+  shift        VARCHAR(50),
+  phone        VARCHAR(20),
+  pwd          VARCHAR(255) NOT NULL,
+  active       BOOLEAN      DEFAULT TRUE
+);</pre>
+        </div>
+
+        <!-- 8. offsite_requests (ตารางหลัก) -->
+        <div>
+          <div class="text-xs font-bold text-emerald-700 mb-1">📋 8. offsite_requests (ตารางหลัก)</div>
+          <pre>CREATE TABLE offsite_requests (
+  request_id        VARCHAR(20)  PRIMARY KEY,
+  requester_id      VARCHAR(10)  REFERENCES employees(id),
+  requester_name    VARCHAR(200),
+  dept              VARCHAR(10),
+  start_datetime    TIMESTAMP,
+  end_datetime      TIMESTAMP,
+  origin_out        VARCHAR(500),
+  destination       VARCHAR(500),
+  origin_return     VARCHAR(500),
+  destination_return VARCHAR(500),
+  trip_category     VARCHAR(50),
+  trip_code         VARCHAR(10)  REFERENCES trip_types(code),
+  driver_option     ENUM('self','assign'),
+  easypass          BOOLEAN,
+  passengers        JSON,          -- array of employee IDs
+  -- Approval
+  approver_1_id     VARCHAR(20),
+  approver_2_id     VARCHAR(20),
+  approved_by       VARCHAR(20),
+  approved_at       TIMESTAMP,
+  -- Assignment (by EEG)
+  assigned_driver_id    VARCHAR(10),
+  assigned_vehicle_code VARCHAR(10),
+  assigned_by           VARCHAR(10),
+  assigned_at           TIMESTAMP,
+  -- Check-Out/In (by Security)
+  checkout_mileage      INT,
+  checkout_time         TIMESTAMP,
+  checkout_by           VARCHAR(10),
+  checkout_has_items    BOOLEAN,
+  checkout_photos       JSON,
+  checkin_mileage       INT,
+  checkin_time          TIMESTAMP,
+  checkin_by            VARCHAR(10),
+  checkin_has_items     BOOLEAN,
+  checkin_photos        JSON,
+  total_distance        INT,
+  -- Status
+  status                ENUM('Pending','Approved','Rejected','Assigned','CheckedOut','InProgress','Done'),
+  reject_reason         TEXT,
+  created_at            TIMESTAMP DEFAULT NOW(),
+  INDEX idx_status (status),
+  INDEX idx_dept (dept),
+  INDEX idx_start (start_datetime)
+);</pre>
+        </div>
+
+        <!-- 9. audit_logs -->
+        <div>
+          <div class="text-xs font-bold text-slate-700 mb-1">📜 9. audit_logs</div>
+          <pre>CREATE TABLE audit_logs (
+  log_id       BIGINT       PRIMARY KEY AUTO_INCREMENT,
+  timestamp    TIMESTAMP    DEFAULT NOW(),
+  action       VARCHAR(100) NOT NULL,
+  actor        VARCHAR(20)  REFERENCES employees(id),
+  actor_name   VARCHAR(200),
+  entity_id    VARCHAR(50),
+  ip           VARCHAR(50),
+  ua           VARCHAR(500),
+  details      TEXT,
+  INDEX idx_audit_actor (actor),
+  INDEX idx_audit_timestamp (timestamp),
+  INDEX idx_audit_action (action)
+);</pre>
+        </div>
+
+        <!-- 10. provinces -->
+        <div>
+          <div class="text-xs font-bold text-purple-700 mb-1">🗺️ 10. provinces</div>
+          <pre>CREATE TABLE provinces (
+  code         VARCHAR(5)   PRIMARY KEY,
+  name_th      VARCHAR(100) NOT NULL,
+  name_en      VARCHAR(100)
+);</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- SQL Query Examples -->
+    <div class="mb-4">
+      <div class="font-bold mb-2 flex items-center gap-2">
+        <span class="text-xl">🔍</span>
+        <span>SQL Query ที่เทียบเท่ากับ REST API</span>
+      </div>
+      <div class="grid md:grid-cols-2 gap-3">
+        <div>
+          <div class="text-xs font-bold mb-1">🔹 ดึงคำขอที่รออนุมัติ</div>
+          <pre>-- REST: GET /api/offsite-requests
+--       ?status=Pending
+SELECT
+  request_id, requester_name, destination,
+  start_datetime, status
+FROM offsite_requests
+WHERE status = 'Pending'
+ORDER BY created_at DESC;</pre>
+        </div>
+        <div>
+          <div class="text-xs font-bold mb-1">🔹 หารถว่างที่ใช้ได้</div>
+          <pre>-- REST: GET /api/vehicles?status=พร้อมใช้
+SELECT v.code, v.plate, v.province,
+       v.brand, v.seats, vt.name as type
+FROM vehicles v
+LEFT JOIN vehicle_types vt
+  ON v.type_code = vt.code
+WHERE v.status = 'พร้อมใช้'
+  AND v.code NOT IN (
+    SELECT assigned_vehicle_code
+    FROM offsite_requests
+    WHERE status IN ('Assigned','CheckedOut')
+  );</pre>
+        </div>
+        <div>
+          <div class="text-xs font-bold mb-1">🔹 อนุมัติคำขอ</div>
+          <pre>-- REST: PUT /api/offsite-requests/OS-...
+UPDATE offsite_requests
+SET status = 'Approved',
+    approved_by = '00100',
+    approved_at = NOW()
+WHERE request_id = 'OS-202605-0011';
+
+-- บันทึก Audit Log
+INSERT INTO audit_logs
+  (action, actor, entity_id, details)
+VALUES
+  ('request_approved', '00100',
+   'OS-202605-0011', 'FCFS approval');</pre>
+        </div>
+        <div>
+          <div class="text-xs font-bold mb-1">🔹 รายงาน Dashboard</div>
+          <pre>-- KPI: คำขอเดือนนี้ แยกตามสถานะ
+SELECT
+  dept,
+  COUNT(*) AS total,
+  SUM(CASE WHEN status='Done' THEN 1 ELSE 0 END) AS done,
+  SUM(CASE WHEN status='Pending' THEN 1 ELSE 0 END) AS pending,
+  SUM(total_distance) AS total_km
+FROM offsite_requests
+WHERE start_datetime &gt;= DATE_TRUNC('month',NOW())
+GROUP BY dept
+ORDER BY total DESC;</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Migration Steps -->
+    <div class="bg-cyan-50 border-2 border-cyan-300 rounded-xl p-4">
+      <div class="font-bold mb-3 flex items-center gap-2">
+        <span class="text-xl">🚀</span>
+        <span>ขั้นตอน Migrate จาก JSON → SQL</span>
+      </div>
+      <ol class="text-xs space-y-2 ml-4 list-decimal">
+        <li><b>เลือก DBMS:</b> SQL Server (แนะนำสำหรับ Microsoft stack), MySQL, PostgreSQL หรือ MariaDB</li>
+        <li><b>รัน CREATE TABLE:</b> ใช้ Schema ข้างบน — สร้างทั้ง 10 ตาราง พร้อม indexes</li>
+        <li><b>Import JSON → SQL:</b> ใช้ Python script หรือ <span class="mono">mysql --execute</span> + jq แปลง JSON</li>
+        <li><b>แก้ <span class="mono">serve_api.ps1</span>:</b> เปลี่ยนจาก File I/O → SQL Query (DBI/ADO.NET)</li>
+        <li><b>หรือเขียน API ใหม่:</b> Node.js Express + Sequelize, หรือ .NET Web API + EF Core</li>
+        <li><b>ทดสอบ:</b> ใช้ db.js เดิม (URL ยังคงเดิม) — ทุก HTML ใช้งานได้ปกติ</li>
+      </ol>
+    </div>
+
+    <!-- Comparison Box -->
+    <div class="mt-4 grid md:grid-cols-3 gap-3">
+      <div class="bg-amber-50 border border-amber-300 rounded-xl p-3">
+        <div class="font-bold text-amber-900 mb-1 flex items-center gap-1"><span>📁</span>ตอนนี้: JSON Files</div>
+        <ul class="text-[10px] space-y-0.5 text-slate-700 ml-3 list-disc">
+          <li>ไม่ต้องติดตั้งอะไรเพิ่ม</li>
+          <li>เปิดดู/แก้ไขด้วย Notepad ได้</li>
+          <li>ไม่รองรับ Concurrent Write</li>
+          <li>ไม่มี Index — ช้าเมื่อข้อมูลเยอะ</li>
+          <li class="text-amber-700">💡 เหมาะกับ Demo &lt; 1,000 records</li>
+        </ul>
+      </div>
+      <div class="bg-cyan-50 border border-cyan-300 rounded-xl p-3">
+        <div class="font-bold text-cyan-900 mb-1 flex items-center gap-1"><span>🗄️</span>SQL Database</div>
+        <ul class="text-[10px] space-y-0.5 text-slate-700 ml-3 list-disc">
+          <li>รองรับ Concurrent Write</li>
+          <li>มี ACID Transactions</li>
+          <li>Query ซับซ้อนได้ (JOIN, GROUP)</li>
+          <li>Index → ค้นหาเร็ว</li>
+          <li class="text-cyan-700">💡 เหมาะกับ Production ใช้งานจริง</li>
+        </ul>
+      </div>
+      <div class="bg-purple-50 border border-purple-300 rounded-xl p-3">
+        <div class="font-bold text-purple-900 mb-1 flex items-center gap-1"><span>⚡</span>Dataverse</div>
+        <ul class="text-[10px] space-y-0.5 text-slate-700 ml-3 list-disc">
+          <li>Cloud SaaS — ไม่ต้องจัดการ Infra</li>
+          <li>Built-in Auth, Audit Log</li>
+          <li>เชื่อม Power Apps ได้ทันที</li>
+          <li>มี Microsoft Support</li>
+          <li class="text-purple-700">💡 เหมาะกับองค์กรที่ใช้ M365</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5) สรุป -->
+  <section class="bg-gradient-to-br from-indigo-50 to-purple-50 border-2 border-indigo-200 rounded-2xl p-6">
+    <h2 class="text-2xl font-bold mb-3 flex items-center gap-2">
+      <span class="text-3xl">✅</span>
+      สรุป — ข้อมูลทั้งหมดในระบบ
+    </h2>
+    <div class="grid md:grid-cols-2 gap-3 text-sm">
+      <ul class="space-y-2">
+        <li class="flex items-start gap-2"><span class="text-emerald-600">✓</span><span>ทุกหน้า ดึงข้อมูลจาก <b>REST API</b> ที่ port 8080</span></li>
+        <li class="flex items-start gap-2"><span class="text-emerald-600">✓</span><span>API อ่าน/เขียน <b>JSON Files</b> ใน folder <span class="mono text-xs">data/</span></span></li>
+        <li class="flex items-start gap-2"><span class="text-emerald-600">✓</span><span>ไม่ใช่ข้อมูล hardcoded — เปลี่ยนปุ๊บ เห็นปั๊บ</span></li>
+        <li class="flex items-start gap-2"><span class="text-emerald-600">✓</span><span>มี 11 ตาราง (collection) แยกตามหน้าที่</span></li>
+      </ul>
+      <ul class="space-y-2">
+        <li class="flex items-start gap-2"><span class="text-emerald-600">✓</span><span>ใช้ <b>db.js</b> เป็นตัวกลาง JS ↔ API</span></li>
+        <li class="flex items-start gap-2"><span class="text-emerald-600">✓</span><span>ทุกการกระทำถูกบันทึก <b>audit-logs.json</b></span></li>
+        <li class="flex items-start gap-2"><span class="text-emerald-600">✓</span><span>Production: ใช้ Dataverse แทน JSON</span></li>
+        <li class="flex items-start gap-2"><span class="text-emerald-600">✓</span><span>Schema ตรงกันทุกชั้น — พร้อม Migrate ได้</span></li>
+      </ul>
+    </div>
+  </section>
+
+</div>
+
+<script>
+// 📊 Table View — แสดงข้อมูลเป็นตารางสไตล์ Power Apps Gallery
+let currentTable = 'employees';
+
+const TABLE_CONFIG = {
+  'employees': {
+    dvTable: 'tbk_employee',
+    file: 'data/employees.json',
+    icon: '👥',
+    columns: [
+      { key: 'id', label: 'รหัสพนักงาน', dv: 'tbk_id', width: 'w-28', mono: true },
+      { key: 'name', label: 'ชื่อ-นามสกุล', dv: 'tbk_name', width: 'min-w-[200px]' },
+      { key: 'dept', label: 'แผนก', dv: 'tbk_dept', width: 'w-24', badge: true },
+      { key: 'type', label: 'ประเภท', dv: 'tbk_type', width: 'w-28', badge: true, color: {
+        admin: 'bg-pink-100 text-pink-700',
+        eeg: 'bg-cyan-100 text-cyan-700',
+        supervisor: 'bg-orange-100 text-orange-700',
+        regular: 'bg-blue-100 text-blue-700',
+        intern: 'bg-emerald-100 text-emerald-700'
+      }},
+      { key: 'position', label: 'ตำแหน่ง', dv: 'tbk_position', width: 'min-w-[180px]' },
+      { key: 'email', label: 'อีเมล', dv: 'tbk_email', width: 'min-w-[180px]', mono: true, small: true },
+      { key: 'phone', label: 'เบอร์โทร', dv: 'tbk_phone', width: 'w-32', mono: true, small: true }
+    ]
+  },
+  'drivers': {
+    dvTable: 'tbk_driver',
+    file: 'data/drivers.json',
+    icon: '👨‍✈️',
+    columns: [
+      { key: 'id', label: 'รหัสคนขับ', dv: 'tbk_id', width: 'w-28', mono: true },
+      { key: 'name', label: 'ชื่อ-นามสกุล', dv: 'tbk_name', width: 'min-w-[200px]', avatar: true },
+      { key: 'nickname', label: 'ชื่อเล่น', dv: 'tbk_nickname', width: 'w-24' },
+      { key: 'phone', label: 'เบอร์โทร', dv: 'tbk_phone', width: 'w-32', mono: true },
+      { key: 'active', label: 'สถานะ', dv: 'tbk_active', width: 'w-24', status: true }
+    ]
+  },
+  'vehicles': {
+    dvTable: 'tbk_vehicle',
+    file: 'data/vehicles.json',
+    icon: '🚗',
+    columns: [
+      { key: 'code', label: 'รหัสรถ', dv: 'tbk_code', width: 'w-20', mono: true },
+      { key: 'plate', label: 'ทะเบียน', dv: 'tbk_plate', width: 'w-28', mono: true, bold: true },
+      { key: 'province', label: 'จังหวัด', dv: 'tbk_province', width: 'w-28', badge: true },
+      { key: 'brand', label: 'ยี่ห้อ/รุ่น', dv: 'tbk_brand', width: 'min-w-[200px]' },
+      { key: 'seats', label: 'ที่นั่ง', dv: 'tbk_seats', width: 'w-16', center: true },
+      { key: 'color', label: 'สี', dv: 'tbk_color', width: 'w-20' },
+      { key: 'status', label: 'สถานะ', dv: 'tbk_status', width: 'w-28', vehicleStatus: true }
+    ]
+  },
+  'departments': {
+    dvTable: 'tbk_department',
+    file: 'data/departments.json',
+    icon: '🏢',
+    columns: [
+      { key: 'code', label: 'รหัส', dv: 'tbk_code', width: 'w-20', mono: true },
+      { key: 'short', label: 'ย่อ', dv: 'tbk_short', width: 'w-16', badge: true, bold: true },
+      { key: 'name_th', label: 'ชื่อ (ไทย)', dv: 'tbk_name_th', width: 'min-w-[200px]' },
+      { key: 'name_en', label: 'Name (EN)', dv: 'tbk_name_en', width: 'min-w-[200px]', small: true },
+      { key: 'head_employee_id', label: 'หัวหน้าแผนก', dv: 'tbk_head_id', width: 'w-32', mono: true },
+      { key: 'active', label: 'ใช้งาน', dv: 'tbk_active', width: 'w-20', status: true }
+    ]
+  },
+  'security-guards': {
+    dvTable: 'tbk_securityguard',
+    file: 'data/security-guards.json',
+    icon: '🛡️',
+    columns: [
+      { key: 'id', label: 'รหัส รปภ.', dv: 'tbk_id', width: 'w-24', mono: true },
+      { key: 'name', label: 'ชื่อ-นามสกุล', dv: 'tbk_name', width: 'min-w-[200px]', avatar: true },
+      { key: 'gate', label: 'ประจำประตู', dv: 'tbk_gate', width: 'w-40', badge: true },
+      { key: 'shift', label: 'กะ', dv: 'tbk_shift', width: 'w-32' },
+      { key: 'phone', label: 'เบอร์โทร', dv: 'tbk_phone', width: 'w-32', mono: true },
+      { key: 'active', label: 'สถานะ', dv: 'tbk_active', width: 'w-24', status: true }
+    ]
+  }
+};
+
+async function showTable(name) {
+  currentTable = name;
+  const config = TABLE_CONFIG[name];
+  if (!config) return;
+
+  // Update tabs
+  document.querySelectorAll('.tab-data').forEach(t => {
+    t.className = 'tab-data px-4 py-2 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-purple-700';
+  });
+  document.getElementById(`tab-${name}`).className = 'tab-data px-4 py-2 text-sm font-bold border-b-2 border-purple-600 text-purple-700';
+
+  // Update header
+  document.getElementById('source-table').textContent = config.dvTable;
+  document.getElementById('source-file').textContent = config.file;
+
+  await refreshTable();
+}
+
+async function refreshTable() {
+  const config = TABLE_CONFIG[currentTable];
+  const container = document.getElementById('table-container');
+  container.innerHTML = '<div class="p-8 text-center text-slate-400">⏳ กำลังโหลดจาก API...</div>';
+
+  try {
+    const data = await DB.list(currentTable);
+    document.getElementById('source-count').textContent = data.length;
+
+    if (data.length === 0) {
+      container.innerHTML = '<div class="p-8 text-center text-slate-400">📭 ไม่มีข้อมูล</div>';
+      return;
+    }
+
+    // Build header
+    const headerHTML = `
+      <thead class="bg-gradient-to-r from-purple-100 to-indigo-100 sticky top-0 z-10">
+        <tr>
+          <th class="px-3 py-2 text-left text-xs font-bold text-purple-900 border-b-2 border-purple-300 w-12">#</th>
+          ${config.columns.map(c => `
+            <th class="px-3 py-2 text-left text-xs font-bold text-purple-900 border-b-2 border-purple-300 ${c.width || ''}">
+              <div>${c.label}</div>
+              <div class="text-[9px] font-normal text-purple-500 mono">${c.dv}</div>
+            </th>
+          `).join('')}
+        </tr>
+      </thead>
+    `;
+
+    // Build rows
+    const rowsHTML = data.map((row, i) => `
+      <tr class="border-b hover:bg-purple-50/40 transition">
+        <td class="px-3 py-2 text-xs text-slate-400 font-mono">${i+1}</td>
+        ${config.columns.map(c => renderCell(row, c)).join('')}
+      </tr>
+    `).join('');
+
+    container.innerHTML = `
+      <table class="w-full text-sm">
+        ${headerHTML}
+        <tbody>${rowsHTML}</tbody>
+      </table>
+    `;
+  } catch (e) {
+    container.innerHTML = `<div class="p-8 text-center text-rose-500">❌ ${e.message}</div>`;
+  }
+}
+
+function renderCell(row, c) {
+  let val = row[c.key] ?? '-';
+  let classes = `px-3 py-2 ${c.small ? 'text-[11px]' : 'text-sm'} ${c.mono ? 'mono' : ''} ${c.bold ? 'font-bold' : ''} ${c.center ? 'text-center' : ''}`;
+
+  if (c.badge && val && val !== '-') {
+    const colorCls = c.color?.[val] || 'bg-slate-100 text-slate-700';
+    val = `<span class="inline-block px-2 py-0.5 rounded-full text-xs font-medium ${colorCls}">${val}</span>`;
+  } else if (c.status) {
+    val = val === true || val === 'true'
+      ? '<span class="inline-flex items-center gap-1 text-xs"><span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="text-emerald-700 font-medium">ใช้งาน</span></span>'
+      : '<span class="inline-flex items-center gap-1 text-xs"><span class="w-2 h-2 rounded-full bg-slate-300"></span><span class="text-slate-400">ปิด</span></span>';
+  } else if (c.vehicleStatus) {
+    const colors = {
+      'พร้อมใช้': 'bg-emerald-100 text-emerald-700',
+      'กำลังใช้งาน': 'bg-indigo-100 text-indigo-700',
+      'แจ้งซ่อม': 'bg-rose-100 text-rose-700',
+      'ปลดระวาง': 'bg-slate-100 text-slate-500'
+    };
+    val = `<span class="inline-block px-2 py-0.5 rounded-full text-xs ${colors[val] || 'bg-slate-100'}">${val}</span>`;
+  } else if (c.avatar) {
+    const initial = (val || '?').replace(/^(นาย|นางสาว|นาง)/, '').charAt(0);
+    val = `<div class="flex items-center gap-2">
+      <div class="w-7 h-7 rounded-full bg-gradient-to-br from-purple-500 to-indigo-500 text-white grid place-items-center font-bold text-xs flex-shrink-0">${initial}</div>
+      <span class="${classes}">${val}</span>
+    </div>`;
+    return `<td class="px-3 py-2">${val}</td>`;
+  }
+  return `<td class="${classes}">${val}</td>`;
+}
+
+// 🚀 Init: โหลดตารางพนักงานเริ่มต้น
+setTimeout(() => showTable('employees'), 200);
+
+async function testAPI(table) {
+  const card = document.getElementById('test-result-card');
+  const ep = document.getElementById('result-endpoint');
+  const status = document.getElementById('result-status');
+  const time = document.getElementById('result-time');
+  const count = document.getElementById('result-count');
+  const size = document.getElementById('result-size');
+  const data = document.getElementById('result-data');
+
+  card.classList.remove('hidden');
+  ep.textContent = `GET /api/${table}`;
+  status.textContent = '⏳ Loading...';
+  status.className = 'text-xs font-bold px-2 py-1 bg-amber-100 text-amber-700 rounded-full';
+  data.textContent = '⏳ กำลังดึงข้อมูล...';
+
+  const t0 = performance.now();
+  try {
+    const result = await DB.list(table);
+    const elapsed = (performance.now() - t0).toFixed(0);
+    const jsonStr = JSON.stringify(result, null, 2);
+    const bytes = new Blob([jsonStr]).size;
+    const sizeStr = bytes > 1024 ? `${(bytes/1024).toFixed(1)} KB` : `${bytes} bytes`;
+
+    status.textContent = '✓ 200 OK';
+    status.className = 'text-xs font-bold px-2 py-1 bg-emerald-100 text-emerald-700 rounded-full';
+    time.textContent = `${elapsed} ms`;
+    count.textContent = result.length.toLocaleString();
+    size.textContent = sizeStr;
+    // แสดงแค่ 3 รายการแรกเพื่อไม่ให้ยาวเกิน
+    const preview = result.slice(0, 3);
+    data.textContent = JSON.stringify(preview, null, 2) +
+      (result.length > 3 ? `\n\n... และอีก ${result.length - 3} รายการ (ไม่แสดง)` : '');
+
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch (e) {
+    status.textContent = '✕ ERROR';
+    status.className = 'text-xs font-bold px-2 py-1 bg-rose-100 text-rose-700 rounded-full';
+    data.textContent = `❌ ดึงข้อมูลไม่ได้:\n${e.message}\n\nตรวจสอบ:\n1. API Server ทำงานอยู่หรือไม่?\n2. URL: http://localhost:8080/api/${table}`;
+    time.textContent = '-';
+    count.textContent = '-';
+    size.textContent = '-';
+  }
+}
+</script>
+
+</body>
+</html>

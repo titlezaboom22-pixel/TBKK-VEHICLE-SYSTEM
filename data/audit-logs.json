@@ -1,0 +1,112 @@
+[
+    {
+        "timestamp":  "2026-05-29T02:05:27.656Z",
+        "action":  "login_success",
+        "actor":  "00309",
+        "actor_name":  "นางสาวพิมพ์ใจ เจริญสุข",
+        "ip":  "client",
+        "ua":  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"
+    },
+    {
+        "timestamp":  "2026-05-29T02:53:21.136Z",
+        "action":  "request_created",
+        "actor":  "00309",
+        "actor_name":  "นางสาวพิมพ์ใจ เจริญสุข",
+        "entity":  "offsite_request",
+        "entity_id":  "OS-202605-7018"
+    },
+    {
+        "timestamp":  "2026-05-29T03:00:00.805Z",
+        "action":  "request_created",
+        "actor":  "00309",
+        "actor_name":  "นางสาวพิมพ์ใจ เจริญสุข",
+        "entity":  "offsite_request",
+        "entity_id":  "OS-202605-5212"
+    },
+    {
+        "timestamp":  "2026-05-29T03:05:24.966Z",
+        "action":  "request_created",
+        "actor":  "00309",
+        "actor_name":  "นางสาวพิมพ์ใจ เจริญสุข",
+        "entity":  "offsite_request",
+        "entity_id":  "OS-202605-5127"
+    },
+    {
+        "timestamp":  "2026-05-29T03:28:28.474Z",
+        "action":  "request_approved",
+        "actor":  "00100",
+        "entity_id":  "OS-202605-7018"
+    },
+    {
+        "timestamp":  "2026-05-29T03:31:10.856Z",
+        "action":  "request_approved",
+        "actor":  "00100",
+        "entity_id":  "OS-202605-5212"
+    },
+    {
+        "timestamp":  "2026-05-29T03:34:45.555Z",
+        "action":  "login_success",
+        "actor":  "00309",
+        "actor_name":  "นางสาวพิมพ์ใจ เจริญสุข",
+        "ip":  "client",
+        "ua":  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"
+    },
+    {
+        "timestamp":  "2026-05-29T03:35:22.248Z",
+        "action":  "request_created",
+        "actor":  "00309",
+        "actor_name":  "นางสาวพิมพ์ใจ เจริญสุข",
+        "entity":  "offsite_request",
+        "entity_id":  "OS-202605-2905"
+    },
+    {
+        "timestamp":  "2026-05-29T03:35:50.036Z",
+        "action":  "request_approved",
+        "actor":  "00100",
+        "entity_id":  "OS-202605-5127"
+    },
+    {
+        "timestamp":  "2026-05-29T03:51:40.826Z",
+        "action":  "login_success",
+        "actor":  "01905",
+        "actor_name":  "นางสาวกัญญา ดวงดี",
+        "ip":  "client",
+        "ua":  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"
+    },
+    {
+        "timestamp":  "2026-05-29T05:09:44.533Z",
+        "action":  "security_checkout",
+        "actor":  "SEC002",
+        "entity_id":  "OS-202605-0011",
+        "details":  "Mileage: 500, Photos: 0"
+    },
+    {
+        "timestamp":  "2026-05-29T05:13:43.380Z",
+        "action":  "security_checkin_done",
+        "actor":  "SEC002",
+        "entity_id":  "OS-202605-0011",
+        "details":  "Distance: 100 km, Photos: 0"
+    },
+    {
+        "timestamp":  "2026-05-29T05:35:35.496Z",
+        "action":  "login_success",
+        "actor":  "00309",
+        "actor_name":  "นางสาวพิมพ์ใจ เจริญสุข",
+        "ip":  "client",
+        "ua":  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko)"
+    },
+    {
+        "timestamp":  "2026-05-29T05:36:43.947Z",
+        "action":  "request_created",
+        "actor":  "00309",
+        "actor_name":  "นางสาวพิมพ์ใจ เจริญสุข",
+        "entity":  "offsite_request",
+        "entity_id":  "OS-202605-8785"
+    },
+    {
+        "timestamp":  "2026-05-29T05:37:00.339Z",
+        "action":  "request_approved",
+        "actor":  "00100",
+        "entity_id":  "OS-202605-8785"
+    }
+]

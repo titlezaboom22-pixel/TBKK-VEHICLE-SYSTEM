@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Power BI Dashboard Design</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  body{font-family:'Sarabun',sans-serif;background:#0f172a;color:#e2e8f0}
+  .mono{font-family:'JetBrains Mono',monospace}
+  .card{background:#1e293b;border:1px solid #334155}
+  pre code{display:block;padding:1rem;background:#020617;border-radius:.5rem;color:#fbbf24;overflow-x:auto;font-size:.85rem}
+  details>summary{cursor:pointer;list-style:none}
+  details>summary::-webkit-details-marker{display:none}
+  .badge{padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600;display:inline-block}
+  .visual{background:#1e293b;border:2px dashed #475569;border-radius:.75rem;padding:1rem}
+  .mock-card{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#451a03}
+  .mock-bar{background:#3b82f6;height:20px;margin:2px 0;border-radius:3px}
+  .mock-pie{width:100px;height:100px;border-radius:50%;background:conic-gradient(#10b981 0% 50%, #6366f1 50% 75%, #f59e0b 75% 90%, #ef4444 90% 100%)}
+</style>
+</head>
+<body>
+
+<header class="bg-slate-950 border-b border-slate-700 px-6 py-3 flex items-center justify-between sticky top-0 z-10">
+  <div class="flex items-center gap-3">
+    <a href="index.html" class="text-slate-400 hover:text-white">← หน้าหลัก</a>
+    <div class="font-bold text-white">📊 Power BI Dashboard Design</div>
+  </div>
+  <div class="flex items-center gap-2 text-sm">
+    <a href="architecture.html" class="text-xs text-indigo-400 hover:underline">🏗️ Schema</a>
+    <a href="powerapps.html" class="text-xs text-purple-400 hover:underline">⚡ Power Apps</a>
+  </div>
+</header>
+
+<div class="max-w-6xl mx-auto p-6 space-y-6">
+
+  <!-- HERO -->
+  <div class="bg-gradient-to-br from-yellow-500 to-orange-600 rounded-2xl p-6 text-amber-950">
+    <div class="flex items-center gap-3 mb-2">
+      <div class="text-4xl">📊</div>
+      <div>
+        <h1 class="text-3xl font-bold">Power BI Dashboard — Design Spec</h1>
+        <p class="opacity-90">รายงานเชิงบริหารจัดการสำหรับ TBKK Vehicle System + Off-site Request</p>
+      </div>
+    </div>
+    <div class="mt-4 grid md:grid-cols-4 gap-3 text-sm">
+      <div class="bg-white/30 rounded-lg p-3"><b>5 Pages</b><br><span class="opacity-80">Executive → Audit</span></div>
+      <div class="bg-white/30 rounded-lg p-3"><b>20+ Measures</b><br><span class="opacity-80">DAX พร้อมใช้</span></div>
+      <div class="bg-white/30 rounded-lg p-3"><b>15 Visuals</b><br><span class="opacity-80">Card/Bar/Line/Pie/Matrix</span></div>
+      <div class="bg-white/30 rounded-lg p-3"><b>Auto Refresh</b><br><span class="opacity-80">ทุก 30 นาที</span></div>
+    </div>
+  </div>
+
+  <!-- DATA SOURCE -->
+  <div class="card rounded-xl p-6">
+    <h2 class="text-2xl font-bold mb-4">🔌 A. Data Source Configuration</h2>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="bg-slate-900 rounded-lg p-4">
+        <h3 class="font-bold text-yellow-300 mb-2">Connection</h3>
+        <ul class="text-sm space-y-1 text-slate-300">
+          <li>• <b>Source:</b> Dataverse (Microsoft)</li>
+          <li>• <b>Environment:</b> TBKK Production</li>
+          <li>• <b>Mode:</b> DirectQuery (Real-time) / Import (Performance)</li>
+          <li>• <b>Refresh:</b> Scheduled every 30 minutes</li>
+          <li>• <b>Gateway:</b> ไม่ต้อง (Cloud-to-Cloud)</li>
+        </ul>
+      </div>
+      <div class="bg-slate-900 rounded-lg p-4">
+        <h3 class="font-bold text-yellow-300 mb-2">Tables to Import</h3>
+        <ul class="text-sm space-y-1 text-slate-300 mono text-xs">
+          <li>✓ DPT_Department</li>
+          <li>✓ EMP_Employee</li>
+          <li>✓ VEH_Vehicle</li>
+          <li>✓ VTP_VehicleType</li>
+          <li>✓ DRV_Driver</li>
+          <li>✓ TRT_TripType</li>
+          <li>✓ VRQ_VehicleRequest (Fact)</li>
+          <li>✓ ORQ_OffsiteRequest (Fact)</li>
+          <li>✓ DIM_Date (สร้างเพิ่ม)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- DATA MODEL -->
+  <div class="card rounded-xl p-6">
+    <h2 class="text-2xl font-bold mb-4">🔗 B. Data Model (Star Schema)</h2>
+    <p class="text-sm text-slate-400 mb-3">Fact Tables = VRQ + ORQ · Dimension Tables = ที่เหลือ + DIM_Date</p>
+    <pre class="mono text-xs leading-relaxed bg-slate-950 p-4 rounded-lg overflow-x-auto"><code class="text-cyan-300">                          DIM_Date
+                              │ (Date)
+              ┌───────────────┼───────────────┐
+              ▼               ▼               ▼
+        ┌──────────┐   ┌─────────────┐  ┌──────────┐
+        │ start_dt │   │ approved_at │  │ end_dt   │
+        └──────────┘   └─────────────┘  └──────────┘
+              │               │               │
+              └───────┬───────┴───────────────┘
+                      ▼
+        ┌──────────────────────────────────┐
+        │   FCT_OffsiteRequest (ORQ)       │ ◄── Fact (Many)
+        └──┬─────────┬──────────┬──────────┘
+           │         │          │
+           ▼         ▼          ▼
+       DPT_Dept  EMP_Emp    VEH_Vehicle  DRV_Driver  TRT_TripType
+       (1)       (1)        (1)          (1)         (1)</code></pre>
+
+    <div class="mt-4 grid md:grid-cols-2 gap-4">
+      <div>
+        <h4 class="font-bold text-yellow-300 mb-1">DIM_Date (สร้างใหม่)</h4>
+        <pre><code>DIM_Date = CALENDAR(
+  DATE(2025, 1, 1),
+  DATE(2030, 12, 31)
+)
+// เพิ่ม Calculated Columns:
+Year     = YEAR([Date])
+Month    = MONTH([Date])
+MonthName= FORMAT([Date], "MMMM", "th-TH")
+Quarter  = "Q" &amp; QUARTER([Date])
+DayOfWeek= FORMAT([Date], "dddd", "th-TH")
+IsWeekend= WEEKDAY([Date],2) &gt; 5</code></pre>
+      </div>
+      <div>
+        <h4 class="font-bold text-yellow-300 mb-1">Relationships</h4>
+        <ul class="text-sm text-slate-300 space-y-1 mono text-xs">
+          <li>ORQ.start_datetime → DIM_Date.Date (1:M)</li>
+          <li>ORQ.requester_id → EMP.employee_id (1:M)</li>
+          <li>ORQ.assigned_vehicle_code → VEH.vehicle_code (1:M)</li>
+          <li>ORQ.assigned_driver_id → DRV.driver_id (1:M)</li>
+          <li>ORQ.trip_code → TRT.trip_code (1:M)</li>
+          <li>EMP.dept_code → DPT.dept_code (1:M)</li>
+          <li>VEH.type_code → VTP.type_code (1:M)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- DAX MEASURES -->
+  <div class="card rounded-xl p-6">
+    <h2 class="text-2xl font-bold mb-4">📐 C. DAX Measures (20+ สูตร)</h2>
+
+    <details open class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-yellow-300">📈 KPI Measures (Cards)</summary>
+      <pre class="mt-3"><code>// 1. จำนวนคำขอทั้งหมด
+Total Requests = COUNTROWS(ORQ_OffsiteRequest)
+
+// 2. คำขอเดือนนี้ (vs เดือนที่แล้ว)
+Requests This Month =
+  CALCULATE([Total Requests], DATESINPERIOD(DIM_Date[Date], TODAY(), -1, MONTH))
+
+Requests Last Month =
+  CALCULATE([Total Requests], DATESINPERIOD(DIM_Date[Date], EOMONTH(TODAY(),-1), -1, MONTH))
+
+% Change MoM =
+  DIVIDE([Requests This Month] - [Requests Last Month], [Requests Last Month])
+
+// 3. คำขอที่กำลังดำเนินการ
+Active Requests =
+  CALCULATE([Total Requests], ORQ_OffsiteRequest[status] IN {"Pending","Approved","Assigned","InProgress"})
+
+// 4. คำขอเสร็จสิ้น
+Completed Requests =
+  CALCULATE([Total Requests], ORQ_OffsiteRequest[status] = "Completed")
+
+// 5. อัตราการอนุมัติ
+Approval Rate =
+  DIVIDE(
+    CALCULATE([Total Requests], ORQ_OffsiteRequest[status] &lt;&gt; "Rejected"),
+    [Total Requests]
+  )
+
+// 6. รวมระยะทาง (km)
+Total Distance KM =
+  SUMX(
+    FILTER(ORQ_OffsiteRequest, ORQ_OffsiteRequest[status] = "Completed"),
+    ORQ_OffsiteRequest[checkin_mileage] - ORQ_OffsiteRequest[checkout_mileage]
+  )
+
+// 7. งบประมาณรวม
+Total Budget =
+  SUM(ORQ_OffsiteRequest[budget_estimated])</code></pre>
+    </details>
+
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-yellow-300">⏱️ Time Measures (เวลาเฉลี่ย)</summary>
+      <pre class="mt-3"><code>// 8. เวลาเฉลี่ยอนุมัติ (Approval Time)
+Avg Approval Hours =
+  AVERAGEX(
+    FILTER(ORQ_OffsiteRequest, NOT(ISBLANK(ORQ_OffsiteRequest[approved_at]))),
+    DATEDIFF(ORQ_OffsiteRequest[created_on], ORQ_OffsiteRequest[approved_at], HOUR)
+  )
+
+// 9. เวลาเฉลี่ยอยู่นอกสถานที่
+Avg Trip Duration Hours =
+  AVERAGEX(
+    FILTER(ORQ_OffsiteRequest, ORQ_OffsiteRequest[status] = "Completed"),
+    DATEDIFF(ORQ_OffsiteRequest[checkout_time], ORQ_OffsiteRequest[checkin_time], HOUR)
+  )
+
+// 10. เวลาเฉลี่ยจัดสรร (EEG)
+Avg EEG Assignment Minutes =
+  AVERAGEX(
+    FILTER(ORQ_OffsiteRequest, NOT(ISBLANK(ORQ_OffsiteRequest[assigned_at]))),
+    DATEDIFF(ORQ_OffsiteRequest[approved_at], ORQ_OffsiteRequest[assigned_at], MINUTE)
+  )</code></pre>
+    </details>
+
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-yellow-300">🚗 Vehicle Utilization</summary>
+      <pre class="mt-3"><code>// 11. การใช้งานรถแยกคัน
+Vehicle Usage Count =
+  CALCULATE(COUNTROWS(ORQ_OffsiteRequest))
+  // ใส่ใน Matrix กับ VEH_Vehicle[license_plate]
+
+// 12. ระยะทางรวมต่อคัน
+KM per Vehicle =
+  SUMX(
+    FILTER(
+      ORQ_OffsiteRequest,
+      ORQ_OffsiteRequest[assigned_vehicle_code] = SELECTEDVALUE(VEH_Vehicle[vehicle_code]) &&
+      ORQ_OffsiteRequest[status] = "Completed"
+    ),
+    ORQ_OffsiteRequest[checkin_mileage] - ORQ_OffsiteRequest[checkout_mileage]
+  )
+
+// 13. % การใช้งานรถ (Utilization Rate)
+Vehicle Utilization Rate =
+  DIVIDE(
+    [Vehicle Usage Count],
+    COUNTROWS(VEH_Vehicle)  // จำนวนรถทั้งหมด
+  )
+
+// 14. รถที่ใช้บ่อยที่สุด (Top 1)
+Most Used Vehicle =
+  CALCULATE(
+    SELECTEDVALUE(VEH_Vehicle[license_plate]),
+    TOPN(1, VALUES(VEH_Vehicle[license_plate]), [Vehicle Usage Count], DESC)
+  )</code></pre>
+    </details>
+
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-yellow-300">👥 User Activity</summary>
+      <pre class="mt-3"><code>// 15. Heavy User Count (พนักงานที่ใช้บ่อย)
+Heavy Users Count =
+  COUNTROWS(
+    FILTER(
+      VALUES(EMP_Employee[employee_id]),
+      [Total Requests] &gt;= 5
+    )
+  )
+
+// 16. Top 5 Heavy Users (ใช้ใน Bar Chart + TOPN)
+// Visual: Bar Chart, Axis = EMP_Employee[full_name], Value = [Total Requests]
+// Filter: Top 5 by Total Requests
+
+// 17. ระยะเฉลี่ยต่อคน
+Avg Distance per Employee =
+  DIVIDE([Total Distance KM], DISTINCTCOUNT(ORQ_OffsiteRequest[requester_id]))</code></pre>
+    </details>
+
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-yellow-300">🎯 Trip Type Analytics</summary>
+      <pre class="mt-3"><code>// 18. Business vs Personal
+Business Requests =
+  CALCULATE([Total Requests], TRT_TripType[category] = "กิจบริษัท")
+
+Personal Requests =
+  CALCULATE([Total Requests], TRT_TripType[category] = "กิจส่วนตัว")
+
+// 19. % Business
+Business Rate =
+  DIVIDE([Business Requests], [Total Requests])
+
+// 20. Late Return Count
+Late Returns =
+  COUNTROWS(
+    FILTER(
+      ORQ_OffsiteRequest,
+      ORQ_OffsiteRequest[status] = "InProgress" &&
+      ORQ_OffsiteRequest[end_datetime] &lt; NOW()
+    )
+  )</code></pre>
+    </details>
+  </div>
+
+  <!-- REPORT PAGES -->
+  <div class="card rounded-xl p-6">
+    <h2 class="text-2xl font-bold mb-4">📑 D. Report Pages (5 หน้า)</h2>
+
+    <!-- Page 1 -->
+    <details open class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-lg flex items-center gap-2">
+        <span class="badge bg-yellow-500 text-amber-950">PAGE 1</span>
+        <span>Executive Summary — ภาพรวมผู้บริหาร</span>
+      </summary>
+      <div class="mt-3 space-y-3">
+        <p class="text-sm text-slate-400">หน้าแรกที่ผู้บริหารเปิดดู — KPI สรุปและกราฟภาพรวม</p>
+
+        <!-- Mock Layout -->
+        <div class="grid grid-cols-4 gap-2 mb-3">
+          <div class="visual mock-card font-bold p-3 text-center"><div class="text-2xl">24</div><div class="text-xs">คำขอทั้งหมด</div></div>
+          <div class="visual mock-card font-bold p-3 text-center"><div class="text-2xl">↑12%</div><div class="text-xs">MoM</div></div>
+          <div class="visual mock-card font-bold p-3 text-center"><div class="text-2xl">94%</div><div class="text-xs">Approval Rate</div></div>
+          <div class="visual mock-card font-bold p-3 text-center"><div class="text-2xl">3,247</div><div class="text-xs">รวม km</div></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div class="visual">
+            <div class="text-xs text-slate-400 mb-2">📊 คำขอแยกตามสถานะ (Donut Chart)</div>
+            <div class="flex items-center justify-center"><div class="mock-pie"></div></div>
+          </div>
+          <div class="visual">
+            <div class="text-xs text-slate-400 mb-2">📈 คำขอรายเดือน (Line Chart)</div>
+            <svg viewBox="0 0 200 80" class="w-full"><polyline points="0,60 30,45 60,50 90,30 120,35 150,20 180,15" stroke="#fbbf24" stroke-width="2" fill="none"/></svg>
+          </div>
+        </div>
+
+        <h4 class="font-bold text-yellow-300 mt-3">Visuals ที่ใช้:</h4>
+        <ul class="text-sm ml-4 list-disc text-slate-300">
+          <li><b>Card</b> × 4 — KPI หลัก (Total / MoM / Approval Rate / KM)</li>
+          <li><b>Donut Chart</b> — สถานะ (Legend = status, Values = Total Requests)</li>
+          <li><b>Line Chart</b> — Trend รายเดือน (X = MonthName, Y = Total Requests)</li>
+          <li><b>Clustered Bar Chart</b> — Business vs Personal แยกแผนก</li>
+          <li><b>Map (Filled Map)</b> — ปลายทางตามจังหวัด (ถ้ามี GPS)</li>
+        </ul>
+      </div>
+    </details>
+
+    <!-- Page 2 -->
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-lg flex items-center gap-2">
+        <span class="badge bg-blue-500 text-white">PAGE 2</span>
+        <span>Vehicle Utilization — การใช้งานรถ</span>
+      </summary>
+      <div class="mt-3 space-y-3">
+        <h4 class="font-bold text-yellow-300">Visuals:</h4>
+        <ul class="text-sm ml-4 list-disc text-slate-300">
+          <li><b>Matrix</b> — ทะเบียน × เดือน → จำนวนครั้งใช้</li>
+          <li><b>Bar Chart</b> — ระยะทางรวมต่อคัน (Top 10)</li>
+          <li><b>Gauge</b> — % Utilization Rate (0-100%)</li>
+          <li><b>Table</b> — รายละเอียดรถทุกคัน (ทะเบียน/จังหวัด/total_mileage/last_used/status)</li>
+          <li><b>Card</b> — รถที่ใช้บ่อยที่สุด, รถที่ใช้น้อยที่สุด</li>
+        </ul>
+        <h4 class="font-bold text-yellow-300">Slicers:</h4>
+        <p class="text-sm text-slate-300">ประเภทรถ, จังหวัด, ช่วงวันที่, แผนก</p>
+      </div>
+    </details>
+
+    <!-- Page 3 -->
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-lg flex items-center gap-2">
+        <span class="badge bg-emerald-500 text-white">PAGE 3</span>
+        <span>Off-site Activity — กิจกรรมออกนอกสถานที่</span>
+      </summary>
+      <div class="mt-3 space-y-3">
+        <h4 class="font-bold text-yellow-300">Visuals:</h4>
+        <ul class="text-sm ml-4 list-disc text-slate-300">
+          <li><b>Funnel Chart</b> — Pending → Approved → Assigned → Completed (Conversion)</li>
+          <li><b>Stacked Column</b> — คำขอแยกแผนก × หมวด (Business/Personal)</li>
+          <li><b>Bar Chart</b> — Top 5 Trip Types (TT001-TT008)</li>
+          <li><b>Bar Chart</b> — Top 5 Heavy Users (พนักงานที่ขอบ่อยสุด)</li>
+          <li><b>Bar Chart</b> — Top 5 คนขับที่ถูก Assign บ่อยสุด</li>
+          <li><b>Card</b> — Avg Approval Hours, Avg Trip Duration, Avg EEG Assignment</li>
+        </ul>
+      </div>
+    </details>
+
+    <!-- Page 4 -->
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-lg flex items-center gap-2">
+        <span class="badge bg-orange-500 text-white">PAGE 4</span>
+        <span>Department Performance — ประสิทธิภาพแผนก</span>
+      </summary>
+      <div class="mt-3 space-y-3">
+        <h4 class="font-bold text-yellow-300">Visuals:</h4>
+        <ul class="text-sm ml-4 list-disc text-slate-300">
+          <li><b>Matrix</b> — แผนก × {Requests, Distance, Budget, Approval Rate}</li>
+          <li><b>Radar Chart (custom visual)</b> — เปรียบเทียบ 5 มิติของแต่ละแผนก</li>
+          <li><b>Treemap</b> — Budget แยกตามแผนก</li>
+          <li><b>Pie Chart</b> — สัดส่วนคำขอตามแผนก</li>
+        </ul>
+      </div>
+    </details>
+
+    <!-- Page 5 -->
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-lg flex items-center gap-2">
+        <span class="badge bg-rose-500 text-white">PAGE 5</span>
+        <span>Audit Trail &amp; Alerts — ตรวจสอบและแจ้งเตือน</span>
+      </summary>
+      <div class="mt-3 space-y-3">
+        <h4 class="font-bold text-yellow-300">Visuals:</h4>
+        <ul class="text-sm ml-4 list-disc text-slate-300">
+          <li><b>Table</b> — Late Return Alert (status=InProgress, end_datetime &lt; NOW)</li>
+          <li><b>Table</b> — Pending Approval &gt; 24h (ค้างนาน)</li>
+          <li><b>Table</b> — Audit Log ล่าสุด 100 รายการ</li>
+          <li><b>Card</b> — Late Returns Count (สีแดงถ้า &gt; 0)</li>
+          <li><b>Card</b> — Conflict Override Count (ผู้ EEG ฝืน Conflict)</li>
+        </ul>
+        <h4 class="font-bold text-yellow-300">รองรับ ISO 27001 Audit:</h4>
+        <p class="text-sm text-slate-300">Export ตาราง Audit Log ออกเป็น Excel ได้ • Filter ตาม actor / ช่วงเวลา</p>
+      </div>
+    </details>
+  </div>
+
+  <!-- VISUAL DESIGN -->
+  <div class="card rounded-xl p-6">
+    <h2 class="text-2xl font-bold mb-4">🎨 E. Visual Design</h2>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="bg-slate-900 rounded-lg p-4">
+        <h3 class="font-bold text-yellow-300 mb-2">Theme</h3>
+        <ul class="text-sm space-y-1 text-slate-300">
+          <li>• <b>Background:</b> White / Light Gray (#F7F8FB)</li>
+          <li>• <b>Primary:</b> Indigo (#4338CA)</li>
+          <li>• <b>Accent:</b> Yellow (#FBBF24) สำหรับ Highlight</li>
+          <li>• <b>Status Colors:</b><br>
+            &nbsp;&nbsp;Pending = Amber<br>
+            &nbsp;&nbsp;Approved = Blue<br>
+            &nbsp;&nbsp;Completed = Green<br>
+            &nbsp;&nbsp;Late/Reject = Red
+          </li>
+          <li>• <b>Font:</b> Sarabun (Thai-friendly)</li>
+        </ul>
+      </div>
+      <div class="bg-slate-900 rounded-lg p-4">
+        <h3 class="font-bold text-yellow-300 mb-2">Layout</h3>
+        <ul class="text-sm space-y-1 text-slate-300">
+          <li>• <b>Canvas size:</b> 1280 × 720 (16:9)</li>
+          <li>• <b>Header:</b> Logo + Page Name + Slicers (right)</li>
+          <li>• <b>Footer:</b> Last refresh + Version</li>
+          <li>• <b>Mobile Layout:</b> Single column, KPI cards stacked</li>
+          <li>• <b>Tooltips:</b> Custom tooltip page สำหรับ drill-through</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEPLOYMENT -->
+  <div class="card rounded-xl p-6">
+    <h2 class="text-2xl font-bold mb-4">🚀 F. Deployment &amp; Security</h2>
+    <ol class="text-sm space-y-2 ml-8 list-decimal text-slate-300">
+      <li><b>Publish</b> ไปที่ Power BI Service workspace "TBKK Vehicle"</li>
+      <li><b>Schedule Refresh:</b> ทุก 30 นาที (Dataverse connector)</li>
+      <li><b>Row-Level Security (RLS):</b>
+        <ul class="ml-4 list-disc">
+          <li>Manager: เห็นแผนกตัวเอง</li>
+          <li>EEG/Admin: เห็นทั้งหมด</li>
+          <li>Executive: เห็นทั้งหมด</li>
+        </ul>
+      </li>
+      <li><b>Share to:</b> เฉพาะ Group "TBKK Management"</li>
+      <li><b>Subscribe Email:</b> ส่ง Executive Summary ทุกวันจันทร์ 08:00</li>
+      <li><b>Mobile Layout:</b> ทำให้ดูบนมือถือได้ครบ</li>
+      <li><b>Embed:</b> ฝังใน Power Apps ผ่าน "Power BI tile" component</li>
+    </ol>
+  </div>
+
+  <!-- EXTRAS -->
+  <div class="card rounded-xl p-6">
+    <h2 class="text-2xl font-bold mb-4">✨ G. Extra Features</h2>
+    <div class="grid md:grid-cols-3 gap-3 text-sm">
+      <div class="bg-slate-900 rounded-lg p-3">
+        <div class="text-2xl mb-1">🔔</div>
+        <b>Data Alerts</b>
+        <p class="text-slate-400">แจ้งเตือนเมื่อ Late Returns &gt; 3</p>
+      </div>
+      <div class="bg-slate-900 rounded-lg p-3">
+        <div class="text-2xl mb-1">📥</div>
+        <b>Export Templates</b>
+        <p class="text-slate-400">PDF รายงาน Audit รายเดือน</p>
+      </div>
+      <div class="bg-slate-900 rounded-lg p-3">
+        <div class="text-2xl mb-1">🤖</div>
+        <b>Q&amp;A AI</b>
+        <p class="text-slate-400">"แสดงรถที่ใช้มากที่สุดในเดือนนี้"</p>
+      </div>
+      <div class="bg-slate-900 rounded-lg p-3">
+        <div class="text-2xl mb-1">📱</div>
+        <b>Mobile App</b>
+        <p class="text-slate-400">Power BI Mobile สำหรับผู้บริหาร</p>
+      </div>
+      <div class="bg-slate-900 rounded-lg p-3">
+        <div class="text-2xl mb-1">⚙️</div>
+        <b>Drill-through</b>
+        <p class="text-slate-400">คลิกชื่อพนักงาน → ดูประวัติคำขอ</p>
+      </div>
+      <div class="bg-slate-900 rounded-lg p-3">
+        <div class="text-2xl mb-1">🔗</div>
+        <b>Cross-filter</b>
+        <p class="text-slate-400">เลือกแผนก → กราฟอื่นๆ ปรับตาม</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="text-center text-slate-500 text-xs py-6">
+    💡 Power BI Dashboard ทำงานคู่กับ Power Apps — ฝัง Power BI tile เข้าใน Power Apps ได้<br>
+    ดู <a href="powerapps.html" class="text-purple-400 underline">Power Apps Build Guide</a> · <a href="architecture.html" class="text-indigo-400 underline">Schema</a>
+  </div>
+
+</div>
+
+</body>
+</html>

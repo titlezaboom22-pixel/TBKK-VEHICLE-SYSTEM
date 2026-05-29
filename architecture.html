@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Architecture | Power Apps + Dataverse Schema</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  body{font-family:'Sarabun',sans-serif;background:#0f172a;color:#e2e8f0}
+  .mono{font-family:'JetBrains Mono',monospace}
+  .table-card{background:#1e293b;border:1px solid #334155}
+  .col-row{border-bottom:1px solid #334155}
+  .col-row:last-child{border-bottom:0}
+  .pill{padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600}
+  .pill-pk{background:#fbbf24;color:#451a03}
+  .pill-fk{background:#60a5fa;color:#1e3a8a}
+  .pill-uniq{background:#a78bfa;color:#312e81}
+  .pill-req{background:#f87171;color:#7f1d1d}
+  .pill-auto{background:#34d399;color:#064e3b}
+  pre code{display:block;padding:1rem;background:#020617;border-radius:.5rem;color:#a3e635;overflow-x:auto}
+  details > summary{cursor:pointer;list-style:none}
+  details > summary::-webkit-details-marker{display:none}
+  .arrow{display:inline-block;font-family:monospace;color:#60a5fa}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="bg-slate-950 border-b border-slate-700 px-6 py-3 flex items-center justify-between">
+  <div class="flex items-center gap-3">
+    <a href="index.html" class="text-slate-400 hover:text-white">← กลับหน้าหลัก</a>
+    <div class="font-bold text-white">🏗️ Architecture — Power Apps + Dataverse Schema</div>
+  </div>
+  <div class="flex items-center gap-2 text-sm">
+    <a href="master.html" class="text-xs text-indigo-400 hover:underline">→ Master Data Demo</a>
+    <a href="employee.html" class="text-xs text-indigo-400 hover:underline">→ Employee Demo</a>
+  </div>
+</header>
+
+<div class="max-w-6xl mx-auto p-6 space-y-6">
+
+  <!-- Intro -->
+  <div class="bg-gradient-to-br from-indigo-600 to-purple-700 rounded-2xl p-6">
+    <h1 class="text-3xl font-bold mb-2">🏗️ Data Architecture สำหรับ Power Apps</h1>
+    <p class="opacity-90">ข้อกำหนดโครงสร้างข้อมูลที่นำไปสร้างใน Microsoft Dataverse (หรือ SharePoint List) เพื่อให้ระบบ Vehicle System + Off-site Request ทำงานได้จริง</p>
+    <div class="mt-4 grid md:grid-cols-3 gap-3 text-sm">
+      <div class="bg-white/15 rounded-lg p-3"><b>9 ตาราง</b><br><span class="opacity-80">Master + Transaction</span></div>
+      <div class="bg-white/15 rounded-lg p-3"><b>5 Choice Sets</b><br><span class="opacity-80">enum / option sets</span></div>
+      <div class="bg-white/15 rounded-lg p-3"><b>12+ Power Fx</b><br><span class="opacity-80">สูตรพร้อมใช้</span></div>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="bg-slate-800 rounded-xl p-4 flex flex-wrap gap-3 text-sm">
+    <span class="pill pill-pk">PK</span><span>Primary Key</span>
+    <span class="pill pill-fk">FK</span><span>Foreign Key</span>
+    <span class="pill pill-uniq">UNIQUE</span><span>ไม่ซ้ำ</span>
+    <span class="pill pill-req">REQUIRED</span><span>บังคับ</span>
+    <span class="pill pill-auto">AUTO</span><span>Auto-generated</span>
+  </div>
+
+  <!-- ========== TABLE 1: Department ========== -->
+  <div class="table-card rounded-xl overflow-hidden">
+    <div class="bg-slate-900 px-5 py-3 flex items-center justify-between">
+      <div>
+        <div class="text-xs text-slate-400 mono">DPT_Department</div>
+        <h2 class="text-xl font-bold">🏢 ตารางแผนก (Departments)</h2>
+      </div>
+      <div class="text-xs text-slate-400">Master · Reference Table</div>
+    </div>
+    <div class="px-5 py-2 text-xs text-slate-400">เก็บข้อมูลแผนกทั้งหมดในองค์กร ใช้เป็น lookup ของพนักงาน หัวหน้างาน รถ</div>
+    <div class="px-5 py-3 mono text-sm">
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">dept_code</div><div class="col-span-3">Text(6)</div><div class="col-span-5"><span class="pill pill-pk">PK</span> <span class="pill pill-auto">AUTO</span> เช่น DPT001</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">name_th</div><div class="col-span-3">Text(100)</div><div class="col-span-5"><span class="pill pill-req">REQ</span> ชื่อภาษาไทย</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">name_en</div><div class="col-span-3">Text(100)</div><div class="col-span-5">ชื่อภาษาอังกฤษ</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">short_code</div><div class="col-span-3">Text(4)</div><div class="col-span-5"><span class="pill pill-uniq">UNIQUE</span> เช่น EEE HR IT</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">head_employee_id</div><div class="col-span-3">Lookup</div><div class="col-span-5"><span class="pill pill-fk">FK</span> <span class="arrow">→ EMP_Employee</span></div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">active</div><div class="col-span-3">Yes/No</div><div class="col-span-5">Default = Yes</div></div>
+    </div>
+  </div>
+
+  <!-- ========== TABLE 2: Employee ========== -->
+  <div class="table-card rounded-xl overflow-hidden">
+    <div class="bg-slate-900 px-5 py-3 flex items-center justify-between">
+      <div>
+        <div class="text-xs text-slate-400 mono">EMP_Employee</div>
+        <h2 class="text-xl font-bold">👥 ตารางพนักงาน (Employees)</h2>
+      </div>
+      <div class="text-xs text-slate-400">Master · Core Table</div>
+    </div>
+    <div class="px-5 py-2 text-xs text-slate-400">บัญชีผู้ใช้งานทุกบทบาท (Employee/Supervisor/EEG/Security) ใช้เป็น Login</div>
+    <div class="px-5 py-3 mono text-sm">
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">employee_id</div><div class="col-span-3">Text(5)</div><div class="col-span-5"><span class="pill pill-pk">PK</span> <span class="pill pill-uniq">UNIQUE</span> รหัสพนักงาน 5 หลัก</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">password_hash</div><div class="col-span-3">Text(64)</div><div class="col-span-5"><span class="pill pill-req">REQ</span> รหัสผ่าน 10 หลัก (Hash bcrypt)</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">full_name</div><div class="col-span-3">Text(150)</div><div class="col-span-5"><span class="pill pill-req">REQ</span></div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">email</div><div class="col-span-3">Email</div><div class="col-span-5"><span class="pill pill-uniq">UNIQUE</span> สำหรับ Magic Link</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">phone</div><div class="col-span-3">Phone(20)</div><div class="col-span-5">เบอร์โทร</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">position</div><div class="col-span-3">Text(100)</div><div class="col-span-5">ตำแหน่ง</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">dept_code</div><div class="col-span-3">Lookup</div><div class="col-span-5"><span class="pill pill-fk">FK</span> <span class="arrow">→ DPT_Department</span></div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">role</div><div class="col-span-3">Choice</div><div class="col-span-5">Employee / Supervisor / EEG-Admin / Security</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">approver_1_id</div><div class="col-span-3">Lookup</div><div class="col-span-5"><span class="pill pill-fk">FK</span> Default Approver 1</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">approver_2_id</div><div class="col-span-3">Lookup</div><div class="col-span-5"><span class="pill pill-fk">FK</span> Default Approver 2</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">force_pwd_reset</div><div class="col-span-3">Yes/No</div><div class="col-span-5">ครั้งแรก = Yes</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">active</div><div class="col-span-3">Yes/No</div><div class="col-span-5">Default = Yes</div></div>
+    </div>
+  </div>
+
+  <!-- ========== TABLE 3: Vehicle Type ========== -->
+  <div class="table-card rounded-xl overflow-hidden">
+    <div class="bg-slate-900 px-5 py-3 flex items-center justify-between">
+      <div>
+        <div class="text-xs text-slate-400 mono">VTP_VehicleType</div>
+        <h2 class="text-xl font-bold">🚙 ตารางประเภทรถ (Vehicle Types)</h2>
+      </div>
+      <div class="text-xs text-slate-400">Master · Reference</div>
+    </div>
+    <div class="px-5 py-3 mono text-sm">
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">type_code</div><div class="col-span-3">Text(6)</div><div class="col-span-5"><span class="pill pill-pk">PK</span> <span class="pill pill-auto">AUTO</span> เช่น VT001</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">type_name</div><div class="col-span-3">Text(50)</div><div class="col-span-5"><span class="pill pill-req">REQ</span> รถเก๋ง/กระบะ/ตู้/SUV</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">description</div><div class="col-span-3">Text(200)</div><div class="col-span-5">คำอธิบาย</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">active</div><div class="col-span-3">Yes/No</div><div class="col-span-5">Default = Yes</div></div>
+    </div>
+  </div>
+
+  <!-- ========== TABLE 4: Vehicle ========== -->
+  <div class="table-card rounded-xl overflow-hidden">
+    <div class="bg-slate-900 px-5 py-3 flex items-center justify-between">
+      <div>
+        <div class="text-xs text-slate-400 mono">VEH_Vehicle</div>
+        <h2 class="text-xl font-bold">🚗 ตารางรถ (Vehicles)</h2>
+      </div>
+      <div class="text-xs text-slate-400">Master · Core Table</div>
+    </div>
+    <div class="px-5 py-3 mono text-sm">
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">vehicle_code</div><div class="col-span-3">Text(6)</div><div class="col-span-5"><span class="pill pill-pk">PK</span> <span class="pill pill-auto">AUTO</span> เช่น V001</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">license_plate</div><div class="col-span-3">Text(20)</div><div class="col-span-5"><span class="pill pill-uniq">UNIQUE</span> ทะเบียน เช่น 9กง-4153</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">province</div><div class="col-span-3">Choice</div><div class="col-span-5">77 จังหวัด</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">brand_model</div><div class="col-span-3">Text(100)</div><div class="col-span-5"><span class="pill pill-req">REQ</span> เช่น MITSUBISHI Xpander</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">type_code</div><div class="col-span-3">Lookup</div><div class="col-span-5"><span class="pill pill-fk">FK</span> <span class="arrow">→ VTP_VehicleType</span></div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">seats</div><div class="col-span-3">Number</div><div class="col-span-5">จำนวนที่นั่ง 2-15</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">color</div><div class="col-span-3">Text(30)</div><div class="col-span-5">สีรถ</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">status</div><div class="col-span-3">Choice</div><div class="col-span-5">Available / In-Use / Maintenance</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">total_mileage</div><div class="col-span-3">Number</div><div class="col-span-5">เลขไมล์รวม (km)</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">tax_expire_date</div><div class="col-span-3">Date</div><div class="col-span-5">วันหมดอายุภาษี</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">insurance_expire_date</div><div class="col-span-3">Date</div><div class="col-span-5">วันหมด พ.ร.บ./ประกัน</div></div>
+    </div>
+  </div>
+
+  <!-- ========== TABLE 5: Driver ========== -->
+  <div class="table-card rounded-xl overflow-hidden">
+    <div class="bg-slate-900 px-5 py-3 flex items-center justify-between">
+      <div>
+        <div class="text-xs text-slate-400 mono">DRV_Driver</div>
+        <h2 class="text-xl font-bold">👨‍✈️ ตารางคนขับสำรอง (Drivers)</h2>
+      </div>
+      <div class="text-xs text-slate-400">Master · Reference</div>
+    </div>
+    <div class="px-5 py-3 mono text-sm">
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">driver_id</div><div class="col-span-3">Text(6)</div><div class="col-span-5"><span class="pill pill-pk">PK</span> <span class="pill pill-auto">AUTO</span> เช่น D001</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">full_name</div><div class="col-span-3">Text(150)</div><div class="col-span-5"><span class="pill pill-req">REQ</span></div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">nickname</div><div class="col-span-3">Text(30)</div><div class="col-span-5">ชื่อเล่น</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">phone</div><div class="col-span-3">Phone(20)</div><div class="col-span-5"><span class="pill pill-req">REQ</span></div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">license_number</div><div class="col-span-3">Text(20)</div><div class="col-span-5">เลขใบขับขี่</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">license_expire</div><div class="col-span-3">Date</div><div class="col-span-5">วันหมดอายุใบขับขี่</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">active</div><div class="col-span-3">Yes/No</div><div class="col-span-5">Default = Yes</div></div>
+    </div>
+  </div>
+
+  <!-- ========== TABLE 6: Security Guard ========== -->
+  <div class="table-card rounded-xl overflow-hidden">
+    <div class="bg-slate-900 px-5 py-3 flex items-center justify-between">
+      <div>
+        <div class="text-xs text-slate-400 mono">SEC_SecurityGuard</div>
+        <h2 class="text-xl font-bold">🛡️ ตาราง รปภ. (Security Guards)</h2>
+      </div>
+      <div class="text-xs text-slate-400">Master · Reference</div>
+    </div>
+    <div class="px-5 py-3 mono text-sm">
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">guard_id</div><div class="col-span-3">Text(6)</div><div class="col-span-5"><span class="pill pill-pk">PK</span> <span class="pill pill-auto">AUTO</span> เช่น SEC001</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">full_name</div><div class="col-span-3">Text(150)</div><div class="col-span-5"><span class="pill pill-req">REQ</span></div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">gate</div><div class="col-span-3">Text(50)</div><div class="col-span-5">ประตูประจำ เช่น "ประตู 1"</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">shift</div><div class="col-span-3">Text(20)</div><div class="col-span-5">กะ "08:00-20:00"</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">phone</div><div class="col-span-3">Phone(20)</div><div class="col-span-5"></div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">linked_user_id</div><div class="col-span-3">Lookup</div><div class="col-span-5"><span class="pill pill-fk">FK</span> <span class="arrow">→ EMP_Employee</span> (role = Security)</div></div>
+    </div>
+  </div>
+
+  <!-- ========== TABLE 7: Trip Type ========== -->
+  <div class="table-card rounded-xl overflow-hidden">
+    <div class="bg-slate-900 px-5 py-3 flex items-center justify-between">
+      <div>
+        <div class="text-xs text-slate-400 mono">TRT_TripType</div>
+        <h2 class="text-xl font-bold">🎯 ตารางประเภทกิจ (Trip Types)</h2>
+      </div>
+      <div class="text-xs text-slate-400">Master · Reference</div>
+    </div>
+    <div class="px-5 py-3 mono text-sm">
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">trip_code</div><div class="col-span-3">Text(6)</div><div class="col-span-5"><span class="pill pill-pk">PK</span> <span class="pill pill-auto">AUTO</span> เช่น TT001</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">trip_name</div><div class="col-span-3">Text(100)</div><div class="col-span-5"><span class="pill pill-req">REQ</span></div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">category</div><div class="col-span-3">Choice</div><div class="col-span-5">กิจบริษัท / กิจส่วนตัว</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">require_approval</div><div class="col-span-3">Yes/No</div><div class="col-span-5">ต้องอนุมัติหรือไม่</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">fuel_allowance</div><div class="col-span-3">Yes/No</div><div class="col-span-5">มีค่าเชื้อเพลิงให้</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">active</div><div class="col-span-3">Yes/No</div><div class="col-span-5">Default = Yes</div></div>
+    </div>
+  </div>
+
+  <!-- ========== TABLE 8: Vehicle Request ========== -->
+  <div class="table-card rounded-xl overflow-hidden border-2 border-amber-500">
+    <div class="bg-amber-900/30 px-5 py-3 flex items-center justify-between">
+      <div>
+        <div class="text-xs text-amber-300 mono">VRQ_VehicleRequest</div>
+        <h2 class="text-xl font-bold">🚗📋 ตารางคำขอใช้รถ (Vehicle Requests) — Core Transaction</h2>
+      </div>
+      <div class="text-xs text-amber-300">Transaction · ขอใช้รถปกติ</div>
+    </div>
+    <div class="px-5 py-3 mono text-sm">
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">request_id</div><div class="col-span-3">Text(20)</div><div class="col-span-5"><span class="pill pill-pk">PK</span> <span class="pill pill-auto">AUTO</span> VR-YYYYMM-XXXX</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">requester_id</div><div class="col-span-3">Lookup</div><div class="col-span-5"><span class="pill pill-fk">FK</span> <span class="arrow">→ EMP_Employee</span></div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">start_datetime</div><div class="col-span-3">DateTime</div><div class="col-span-5"><span class="pill pill-req">REQ</span></div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">end_datetime</div><div class="col-span-3">DateTime</div><div class="col-span-5"><span class="pill pill-req">REQ</span></div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">origin / destination</div><div class="col-span-3">Text(200)</div><div class="col-span-5"><span class="pill pill-req">REQ</span></div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">trip_code</div><div class="col-span-3">Lookup</div><div class="col-span-5"><span class="pill pill-fk">FK</span> <span class="arrow">→ TRT_TripType</span></div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">driver_option</div><div class="col-span-3">Choice</div><div class="col-span-5">Self / Assign</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">passengers</div><div class="col-span-3">JSON / Sub</div><div class="col-span-5">array รหัสพนักงาน 5 หลัก (สูงสุด 12)</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">approver_1_id / _2_id</div><div class="col-span-3">Lookup</div><div class="col-span-5"><span class="pill pill-fk">FK</span> <span class="arrow">→ EMP_Employee</span></div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">magic_link_token</div><div class="col-span-3">Text(100)</div><div class="col-span-5">GUID + expiry 24h</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">approved_by / approved_at</div><div class="col-span-3">Lookup/DT</div><div class="col-span-5">FCFS</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">assigned_vehicle_code</div><div class="col-span-3">Lookup</div><div class="col-span-5"><span class="pill pill-fk">FK</span> <span class="arrow">→ VEH_Vehicle</span></div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">checkout_mileage / images</div><div class="col-span-3">Number/File</div><div class="col-span-5">รปภ. บันทึก + 10 รูป</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">checkin_mileage / images</div><div class="col-span-3">Number/File</div><div class="col-span-5">checkin &gt; checkout เสมอ</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">status</div><div class="col-span-3">Choice</div><div class="col-span-5">Pending / Approved / Assigned / InProgress / Completed / Cancelled / Rejected</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">audit_log</div><div class="col-span-3">JSON</div><div class="col-span-5">ทุก state change + timestamp + actor</div></div>
+    </div>
+  </div>
+
+  <!-- ========== TABLE 9: Offsite Request ========== -->
+  <div class="table-card rounded-xl overflow-hidden border-2 border-emerald-500">
+    <div class="bg-emerald-900/30 px-5 py-3 flex items-center justify-between">
+      <div>
+        <div class="text-xs text-emerald-300 mono">ORQ_OffsiteRequest</div>
+        <h2 class="text-xl font-bold">🚐⭐ ตารางคำขอออกนอกสถานที่ (Off-site Requests) — NEW</h2>
+      </div>
+      <div class="text-xs text-emerald-300">Transaction · ฟีเจอร์ใหม่ Match คน+รถ</div>
+    </div>
+    <div class="px-5 py-3 mono text-sm">
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">request_id</div><div class="col-span-3">Text(20)</div><div class="col-span-5"><span class="pill pill-pk">PK</span> <span class="pill pill-auto">AUTO</span> OS-YYYYMM-XXXX</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">requester_id, start/end, dest, trip_code, driver_option, passengers, approver_1/2</div><div class="col-span-3">เหมือน VRQ</div><div class="col-span-5">โครงสร้างเดียวกัน (Inherit)</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4"><b class="text-emerald-300">assigned_driver_id</b></div><div class="col-span-3">Lookup</div><div class="col-span-5"><span class="pill pill-fk">FK</span> <span class="arrow">→ DRV_Driver</span> ⭐ ใหม่</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4"><b class="text-emerald-300">assigned_vehicle_code</b></div><div class="col-span-3">Lookup</div><div class="col-span-5"><span class="pill pill-fk">FK</span> <span class="arrow">→ VEH_Vehicle</span></div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">budget_estimated</div><div class="col-span-3">Money</div><div class="col-span-5">งบประมาณรวม</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">emergency_contact</div><div class="col-span-3">JSON</div><div class="col-span-5">{name, relation, phone}</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">special_requirements</div><div class="col-span-3">JSON</div><div class="col-span-5">checkboxes (น้ำดื่ม/GPS/ฯลฯ)</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">attachments</div><div class="col-span-3">File array</div><div class="col-span-5">PDF/JPG max 5MB ต่อไฟล์</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">priority</div><div class="col-span-3">Choice</div><div class="col-span-5">Normal / Medium / Urgent</div></div>
+      <div class="col-row py-1 grid grid-cols-12 gap-2"><div class="col-span-4">checkout_mileage/checkin_mileage + images + audit_log</div><div class="col-span-3">เหมือน VRQ</div><div class="col-span-5">รปภ. บันทึก</div></div>
+    </div>
+  </div>
+
+  <!-- ========== POWER FX FORMULAS ========== -->
+  <div class="bg-slate-800 rounded-xl p-6">
+    <h2 class="text-2xl font-bold mb-1 text-emerald-300">⚡ Power Fx Formulas (พร้อมใช้งาน)</h2>
+    <p class="text-slate-400 text-sm mb-4">สูตรเหล่านี้คัดลอกไปวางใน Power Apps Studio ได้ทันที</p>
+
+    <details open class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-emerald-300">🔢 1. Auto-generate รหัสต่างๆ (Department, Vehicle, ฯลฯ)</summary>
+      <pre class="mt-3"><code>// ใน OnVisible ของ Department form
+Set(varNextDeptCode,
+  "DPT" & Text(
+    CountRows(DPT_Department) + 1,
+    "000"
+  )
+)
+
+// ใน OnSelect ของปุ่ม Save
+Patch(DPT_Department, Defaults(DPT_Department), {
+  dept_code: varNextDeptCode,
+  name_th: txtNameTh.Text,
+  name_en: txtNameEn.Text,
+  short_code: txtShort.Text,
+  active: true
+})</code></pre>
+    </details>
+
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-emerald-300">🆔 2. Generate Request ID (OS-YYYYMM-XXXX)</summary>
+      <pre class="mt-3"><code>// สำหรับ OS-YYYYMM-XXXX (ภาษาไทย พ.ศ.)
+With({
+  ym: Text(Now(), "yyyymm"),
+  todayCount: CountIf(
+    ORQ_OffsiteRequest,
+    StartsWith(request_id, "OS-" & Text(Now(), "yyyymm"))
+  )
+},
+  "OS-" & ym & "-" & Text(todayCount + 1, "0000")
+)</code></pre>
+    </details>
+
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-emerald-300">🔗 3. Match Panel — กรองคนขับและรถที่ Available ตามช่วงเวลา</summary>
+      <pre class="mt-3"><code>// คนขับที่ว่างในช่วง start–end (ไม่ติด VRQ และ ORQ)
+Filter(
+  DRV_Driver,
+  active = true &&
+  CountIf(
+    VRQ_VehicleRequest,
+    assigned_driver_id = ThisRecord.driver_id &&
+    status in ["Approved","Assigned","InProgress"] &&
+    !(end_datetime &lt; varSelectedStart || start_datetime &gt; varSelectedEnd)
+  ) = 0 &&
+  CountIf(
+    ORQ_OffsiteRequest,
+    assigned_driver_id = ThisRecord.driver_id &&
+    status in ["Approved","Assigned","InProgress"] &&
+    !(end_datetime &lt; varSelectedStart || start_datetime &gt; varSelectedEnd)
+  ) = 0
+)
+
+// รถที่ว่างในช่วงเวลานั้น (Filter ตามที่นั่ง ≥ จำนวนผู้ร่วม)
+Filter(
+  VEH_Vehicle,
+  status = "Available" &&
+  seats &gt;= varPassengerCount &&
+  CountIf(
+    VRQ_VehicleRequest,
+    assigned_vehicle_code = ThisRecord.vehicle_code &&
+    status in ["Approved","Assigned","InProgress"] &&
+    !(end_datetime &lt; varSelectedStart || start_datetime &gt; varSelectedEnd)
+  ) = 0
+)</code></pre>
+    </details>
+
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-emerald-300">📧 4. ส่ง Magic Link Email (Power Automate Flow)</summary>
+      <pre class="mt-3"><code>// ใน OnSelect ของปุ่มส่งคำขอ
+With({
+  newReq: Patch(ORQ_OffsiteRequest, Defaults(ORQ_OffsiteRequest), {
+    request_id: varNewReqId,
+    requester_id: User().Email, // หรือ session
+    start_datetime: dpStart.SelectedDate + tmStart.SelectedTime,
+    end_datetime: dpEnd.SelectedDate + tmEnd.SelectedTime,
+    destination: txtDestination.Text,
+    status: "Pending",
+    magic_link_token: GUID()
+  })
+},
+  // Trigger Power Automate Flow
+  fnSendMagicLink.Run(
+    newReq.request_id,
+    newReq.magic_link_token,
+    LookUp(EMP_Employee, employee_id = currentUser.approver_1_id).email
+  )
+)</code></pre>
+    </details>
+
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-emerald-300">⚡ 5. FCFS Approval Logic (First-Come, First-Served)</summary>
+      <pre class="mt-3"><code>// เมื่อ Approver คลิก Magic Link
+If(
+  LookUp(ORQ_OffsiteRequest, request_id = varReqId).status = "Pending",
+  Patch(ORQ_OffsiteRequest,
+    LookUp(ORQ_OffsiteRequest, request_id = varReqId),
+    {
+      status: "Approved",
+      approved_by: User().Email,
+      approved_at: Now()
+    }
+  );
+  Notify("✓ อนุมัติสำเร็จ", NotificationType.Success),
+  Notify("คำขอนี้ถูกอนุมัติโดย Approver อีกท่านแล้ว", NotificationType.Warning)
+)</code></pre>
+    </details>
+
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-emerald-300">🛡️ 6. รปภ. Check-In Validation (ไมล์เข้า &gt; ไมล์ออก)</summary>
+      <pre class="mt-3"><code>// ใน OnSelect ของปุ่ม Check-In
+If(
+  Value(txtCheckinMile.Text) &lt;= LookUp(ORQ_OffsiteRequest, request_id = varReqId).checkout_mileage,
+  Notify("⚠ เลขไมล์ขากลับต้องมากกว่าเลขไมล์ขาออก", NotificationType.Error),
+  Patch(ORQ_OffsiteRequest,
+    LookUp(ORQ_OffsiteRequest, request_id = varReqId),
+    {
+      checkin_mileage: Value(txtCheckinMile.Text),
+      checkin_time: Now(),
+      status: "Completed"
+    }
+  );
+  Notify("✓ Check-In สำเร็จ + ปิดงาน", NotificationType.Success)
+)</code></pre>
+    </details>
+
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-emerald-300">📊 7. Dashboard — Top 5 Heavy Users</summary>
+      <pre class="mt-3"><code>// แสดงใน Gallery ของ Dashboard
+FirstN(
+  Sort(
+    GroupBy(
+      Filter(ORQ_OffsiteRequest, Month(approved_at) = Month(Now())),
+      "requester_id",
+      "Requests"
+    ),
+    CountRows(Requests),
+    Descending
+  ),
+  5
+)</code></pre>
+    </details>
+
+    <details class="mb-3 bg-slate-900 rounded-lg p-4">
+      <summary class="font-bold text-emerald-300">⏰ 8. Late Return Alert</summary>
+      <pre class="mt-3"><code>// Gallery items
+Filter(
+  ORQ_OffsiteRequest,
+  status = "InProgress" &&
+  end_datetime &lt; Now()
+)
+// → แสดงรายการที่เลยกำหนดแต่ยังไม่ Check-In</code></pre>
+    </details>
+  </div>
+
+  <!-- ========== RELATIONSHIPS DIAGRAM ========== -->
+  <div class="bg-slate-800 rounded-xl p-6">
+    <h2 class="text-2xl font-bold mb-3">🔗 ความสัมพันธ์ระหว่างตาราง (1:N)</h2>
+    <pre class="mono text-xs leading-relaxed bg-slate-950 p-4 rounded-lg overflow-x-auto"><code class="text-cyan-300">DPT_Department  ─1───N─►  EMP_Employee   (dept_code)
+EMP_Employee    ─1───N─►  EMP_Employee   (approver_1_id, approver_2_id)
+VTP_VehicleType ─1───N─►  VEH_Vehicle    (type_code)
+TRT_TripType    ─1───N─►  VRQ_Request    (trip_code)
+TRT_TripType    ─1───N─►  ORQ_Request    (trip_code)
+
+EMP_Employee    ─1───N─►  VRQ_Request    (requester_id, approver_1/2, approved_by)
+EMP_Employee    ─1───N─►  ORQ_Request    (requester_id, approver_1/2, approved_by)
+EMP_Employee    ─1───1─►  SEC_Guard      (linked_user_id)
+
+VEH_Vehicle     ─1───N─►  VRQ_Request    (assigned_vehicle_code)
+VEH_Vehicle     ─1───N─►  ORQ_Request    (assigned_vehicle_code)
+DRV_Driver      ─1───N─►  ORQ_Request    (assigned_driver_id) ⭐ ใหม่</code></pre>
+  </div>
+
+  <!-- ========== MIGRATION CHECKLIST ========== -->
+  <div class="bg-slate-800 rounded-xl p-6">
+    <h2 class="text-2xl font-bold mb-3">✅ Checklist สร้างใน Power Apps Studio</h2>
+    <ol class="space-y-2 text-sm">
+      <li class="flex gap-2"><span class="text-emerald-400">▸</span> สร้าง Dataverse Tables 9 ตาราง (Department → Offsite Request) ตามลำดับ</li>
+      <li class="flex gap-2"><span class="text-emerald-400">▸</span> สร้าง Choice columns: role / status / driver_option / category / province (77 ค่า) / priority</li>
+      <li class="flex gap-2"><span class="text-emerald-400">▸</span> สร้าง Lookup relationships ตาม ER ด้านบน</li>
+      <li class="flex gap-2"><span class="text-emerald-400">▸</span> Import sample data จาก master.html (10 รถ + 6 แผนก + 12 พนักงาน ฯลฯ)</li>
+      <li class="flex gap-2"><span class="text-emerald-400">▸</span> สร้าง Canvas App แบ่งเป็น 5 Screens: Login / Employee Dashboard / EEG Match / Security Check / Master Data</li>
+      <li class="flex gap-2"><span class="text-emerald-400">▸</span> สร้าง Power Automate Flow 3 ตัว: SendMagicLink / Email Notification / Audit Log Writer</li>
+      <li class="flex gap-2"><span class="text-emerald-400">▸</span> ตั้ง Security Role: Employee / Supervisor / EEG-Admin / Security / System Admin</li>
+      <li class="flex gap-2"><span class="text-emerald-400">▸</span> Test ครบทั้ง Workflow End-to-End</li>
+      <li class="flex gap-2"><span class="text-emerald-400">▸</span> Deploy to Production environment</li>
+    </ol>
+  </div>
+
+  <div class="text-center text-slate-500 text-xs py-6">
+    💡 หน้านี้เป็น Reference สำหรับ Developer นำไปสร้างใน Power Apps Studio<br>
+    ระบบเดโมปัจจุบันยังเก็บข้อมูลใน JavaScript Object (in-memory) เท่านั้น
+  </div>
+
+</div>
+
+</body>
+</html>

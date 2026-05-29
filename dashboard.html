@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard | TBKK Vehicle System</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="db.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  body{font-family:'Sarabun',sans-serif;background:#f7f8fb}
+  .card{background:white;border:1px solid #e5e7eb;border-radius:1rem}
+  .kpi-card{background:linear-gradient(135deg,var(--from),var(--to));color:white;border-radius:1rem;padding:1.25rem}
+  .badge-status{padding:2px 10px;border-radius:9999px;font-size:11px;font-weight:600;display:inline-block}
+  .pulse-dot{width:8px;height:8px;border-radius:50%;background:#10b981;display:inline-block;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  details>summary{cursor:pointer;list-style:none}
+  .chart-container{position:relative;height:280px}
+  .chart-container-sm{position:relative;height:220px}
+</style>
+</head>
+<body>
+
+<!-- DEMO Banner -->
+<div class="bg-yellow-100 border-b border-yellow-300 px-6 py-2 text-xs text-yellow-900 text-center"><b>⚠️ DEMO MODE</b> — ข้อมูลสมมุติเพื่อสาธิตเท่านั้น</div>
+
+<!-- Header -->
+<header class="bg-white border-b px-6 py-3 flex items-center justify-between sticky top-0 z-30">
+  <div class="flex items-center gap-3">
+    <a href="master.html" class="text-slate-700 hover:text-indigo-600 font-medium">← กลับหน้า EEG/Admin</a>
+    <div class="font-bold">📊 Dashboard</div>
+    <a href="master.html" class="ml-2 text-xs text-indigo-600 hover:underline">🗂️ Master</a>
+    <a href="eeg.html" class="text-xs text-indigo-600 hover:underline">🔗 Match</a>
+    <a href="logs.html" class="text-xs text-indigo-600 hover:underline">📜 Logs</a>
+  </div>
+  <div class="flex items-center gap-3 text-sm">
+    <span class="text-xs text-slate-500">อัปเดตล่าสุด: <span id="last-update">22 พ.ค. 16:42</span></span>
+    <span class="pulse-dot"></span>
+    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-pink-500 to-purple-500 text-white grid place-items-center font-bold">ก</div>
+    <div>นางสาวกัญญา ดวงดี · EEG/Admin</div>
+  </div>
+</header>
+
+<div class="max-w-7xl mx-auto p-6 space-y-6">
+
+  <!-- Title + Filters -->
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold">📊 ภาพรวมระบบ Vehicle + Off-site</h1>
+      <p class="text-sm text-slate-500">ข้อมูลแบบเรียลไทม์ของ TBKK (Thailand) Co., Ltd.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <select id="filter-period" onchange="applyDashboardFilters()" class="border rounded-lg px-3 py-2 text-sm bg-white">
+        <option value="all">📅 ทั้งหมด</option>
+        <option value="today">วันนี้</option>
+        <option value="week">7 วันล่าสุด</option>
+        <option value="month">เดือนนี้</option>
+        <option value="quarter">ไตรมาสนี้</option>
+        <option value="year">ปีนี้</option>
+      </select>
+      <select id="filter-dept" onchange="applyDashboardFilters()" class="border rounded-lg px-3 py-2 text-sm bg-white">
+        <option value="">-- ทุกแผนก --</option>
+        <option value="EEE">EEE</option>
+        <option value="HR">HR</option>
+        <option value="IT">IT</option>
+        <option value="MKT">MKT</option>
+        <option value="ACC">ACC</option>
+        <option value="PRD">PRD</option>
+      </select>
+      <button onclick="updateAll()" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm hover:bg-slate-800">🔄 รีเฟรช</button>
+      <button onclick="exportReport()" class="px-4 py-2 border border-slate-300 rounded-lg text-sm hover:bg-slate-50">📥 Export</button>
+    </div>
+  </div>
+
+  <!-- KPI CARDS -->
+  <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-3">
+    <div class="kpi-card" style="--from:#6366f1;--to:#8b5cf6">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="text-2xl">📋</span>
+        <span class="text-xs opacity-80">คำขอทั้งหมด</span>
+      </div>
+      <div class="text-4xl font-bold" id="kpi-total">—</div>
+      <div class="text-xs mt-1 opacity-90" id="kpi-total-sub">⏳ กำลังโหลด...</div>
+    </div>
+    <div class="kpi-card" style="--from:#10b981;--to:#14b8a6">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="text-2xl">✅</span>
+        <span class="text-xs opacity-80">เสร็จสิ้น</span>
+      </div>
+      <div class="text-4xl font-bold" id="kpi-done">—</div>
+      <div class="text-xs mt-1 opacity-90" id="kpi-done-sub">⏳ กำลังโหลด...</div>
+    </div>
+    <div class="kpi-card" style="--from:#f59e0b;--to:#ef4444">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="text-2xl">🚗</span>
+        <span class="text-xs opacity-80">กำลังดำเนินการ</span>
+      </div>
+      <div class="text-4xl font-bold" id="kpi-active">—</div>
+      <div class="text-xs mt-1 opacity-90" id="kpi-active-sub">⏳ กำลังโหลด...</div>
+    </div>
+    <div class="kpi-card" style="--from:#ec4899;--to:#a855f7">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="text-2xl">🛣️</span>
+        <span class="text-xs opacity-80">ระยะทางรวม</span>
+      </div>
+      <div class="text-4xl font-bold" id="kpi-km">—</div>
+      <div class="text-xs mt-1 opacity-90">km · เฉลี่ย 141/วัน</div>
+    </div>
+  </div>
+
+  <!-- Secondary KPIs -->
+  <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-3">
+    <div class="card p-4">
+      <div class="text-xs text-slate-500">เวลาอนุมัติเฉลี่ย</div>
+      <div class="text-2xl font-bold mt-1">2.4 <span class="text-sm font-normal text-slate-500">ชม.</span></div>
+      <div class="text-xs text-emerald-600 mt-1">↓ เร็วขึ้น 15%</div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-slate-500">เวลา EEG จัดสรร</div>
+      <div class="text-2xl font-bold mt-1">23 <span class="text-sm font-normal text-slate-500">นาที</span></div>
+      <div class="text-xs text-emerald-600 mt-1">↓ ลดลง 35%</div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-slate-500">งบประมาณรวม</div>
+      <div class="text-2xl font-bold mt-1">฿85,400</div>
+      <div class="text-xs text-slate-500 mt-1">เฉลี่ย ฿2,440/คำขอ</div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-slate-500">Vehicle Utilization</div>
+      <div class="text-2xl font-bold mt-1">72%</div>
+      <div class="text-xs text-amber-600 mt-1">เป้าหมาย 80%</div>
+    </div>
+  </div>
+
+  <!-- ROW 1: 2 charts side by side -->
+  <div class="grid md:grid-cols-2 gap-4">
+    <!-- Donut: Status -->
+    <div class="card p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold">สัดส่วนตามสถานะ</h3>
+        <span class="text-xs text-slate-400">35 คำขอ</span>
+      </div>
+      <div class="chart-container"><canvas id="chart-status"></canvas></div>
+    </div>
+
+    <!-- Bar: Business vs Personal -->
+    <div class="card p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold">การใช้งานแยกประเภทกิจ</h3>
+        <span class="text-xs text-slate-400">วันที่ 1-22 พ.ค.</span>
+      </div>
+      <div class="chart-container"><canvas id="chart-trip"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROW 2: Line chart trend full width -->
+  <div class="card p-5">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="font-bold">📈 คำขอรายวัน (เดือนนี้)</h3>
+      <div class="flex gap-2 text-xs">
+        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-indigo-500"></span>Vehicle</span>
+        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500"></span>Off-site</span>
+      </div>
+    </div>
+    <div class="chart-container" style="height:300px"><canvas id="chart-trend"></canvas></div>
+  </div>
+
+  <!-- ROW 3: 2 bar charts -->
+  <div class="grid md:grid-cols-2 gap-4">
+    <!-- Bar: by Department -->
+    <div class="card p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold">การใช้งานแยกตามแผนก</h3>
+      </div>
+      <div class="chart-container"><canvas id="chart-dept"></canvas></div>
+    </div>
+
+    <!-- Bar: by Vehicle -->
+    <div class="card p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold">การใช้งานรถ Top 10</h3>
+      </div>
+      <div class="chart-container"><canvas id="chart-vehicle"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ROW 4: Top 5 lists -->
+  <div class="grid md:grid-cols-2 gap-4">
+    <!-- Top 5 Heavy Users -->
+    <div class="card p-5">
+      <h3 class="font-bold mb-3">🏆 Top 5 พนักงานที่ใช้บ่อยที่สุด</h3>
+      <div class="space-y-2 text-sm">
+        <div class="flex items-center gap-3 p-2 bg-yellow-50 rounded-lg border border-yellow-200">
+          <div class="w-8 h-8 rounded-full bg-yellow-500 text-white grid place-items-center font-bold text-xs">🥇</div>
+          <div class="flex-1"><div class="font-bold">นางสาวกัญญา ดวงดี</div><div class="text-xs text-slate-500">EEE · 01905</div></div>
+          <div class="text-right"><div class="font-bold text-lg">9</div><div class="text-xs text-slate-500">ครั้ง</div></div>
+        </div>
+        <div class="flex items-center gap-3 p-2 bg-slate-50 rounded-lg">
+          <div class="w-8 h-8 rounded-full bg-slate-400 text-white grid place-items-center font-bold text-xs">🥈</div>
+          <div class="flex-1"><div class="font-bold">นายภาคิน สุวรรณ</div><div class="text-xs text-slate-500">EEE · SD553</div></div>
+          <div class="text-right"><div class="font-bold text-lg">7</div><div class="text-xs text-slate-500">ครั้ง</div></div>
+        </div>
+        <div class="flex items-center gap-3 p-2 bg-orange-50 rounded-lg">
+          <div class="w-8 h-8 rounded-full bg-orange-500 text-white grid place-items-center font-bold text-xs">🥉</div>
+          <div class="flex-1"><div class="font-bold">นางสาวพิมพ์ใจ เจริญสุข</div><div class="text-xs text-slate-500">EEE · 00309</div></div>
+          <div class="text-right"><div class="font-bold text-lg">6</div><div class="text-xs text-slate-500">ครั้ง</div></div>
+        </div>
+        <div class="flex items-center gap-3 p-2 hover:bg-slate-50 rounded-lg">
+          <div class="w-8 h-8 rounded-full bg-slate-300 grid place-items-center font-bold text-xs">4</div>
+          <div class="flex-1"><div class="font-bold">นางสาวกานต์ ใจงาม</div><div class="text-xs text-slate-500">HR · 00701</div></div>
+          <div class="text-right"><div class="font-bold text-lg">5</div><div class="text-xs text-slate-500">ครั้ง</div></div>
+        </div>
+        <div class="flex items-center gap-3 p-2 hover:bg-slate-50 rounded-lg">
+          <div class="w-8 h-8 rounded-full bg-slate-300 grid place-items-center font-bold text-xs">5</div>
+          <div class="flex-1"><div class="font-bold">นายธิติ ศักดิ์สิทธิ์</div><div class="text-xs text-slate-500">IT · 00832</div></div>
+          <div class="text-right"><div class="font-bold text-lg">4</div><div class="text-xs text-slate-500">ครั้ง</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top 5 Drivers -->
+    <div class="card p-5">
+      <h3 class="font-bold mb-3">🚕 Top 5 คนขับที่ถูก Assign บ่อยสุด</h3>
+      <div class="space-y-2 text-sm">
+        <div class="flex items-center gap-3 p-2 bg-yellow-50 rounded-lg border border-yellow-200">
+          <div class="w-8 h-8 rounded-full bg-yellow-500 text-white grid place-items-center font-bold text-xs">🥇</div>
+          <div class="flex-1"><div class="font-bold">นายมานพ สมจิตร</div><div class="text-xs text-slate-500">D001 · 085-111-2222</div></div>
+          <div class="text-right"><div class="font-bold text-lg">11</div><div class="text-xs text-slate-500">งาน</div></div>
+        </div>
+        <div class="flex items-center gap-3 p-2 bg-slate-50 rounded-lg">
+          <div class="w-8 h-8 rounded-full bg-slate-400 text-white grid place-items-center font-bold text-xs">🥈</div>
+          <div class="flex-1"><div class="font-bold">นายชัยวัฒน์ ทองอินทร์</div><div class="text-xs text-slate-500">D002 · 094-222-3333</div></div>
+          <div class="text-right"><div class="font-bold text-lg">8</div><div class="text-xs text-slate-500">งาน</div></div>
+        </div>
+        <div class="flex items-center gap-3 p-2 bg-orange-50 rounded-lg">
+          <div class="w-8 h-8 rounded-full bg-orange-500 text-white grid place-items-center font-bold text-xs">🥉</div>
+          <div class="flex-1"><div class="font-bold">นายอนันต์ บุญมา</div><div class="text-xs text-slate-500">D003 · 096-333-4444</div></div>
+          <div class="text-right"><div class="font-bold text-lg">7</div><div class="text-xs text-slate-500">งาน</div></div>
+        </div>
+        <div class="flex items-center gap-3 p-2 hover:bg-slate-50 rounded-lg">
+          <div class="w-8 h-8 rounded-full bg-slate-300 grid place-items-center font-bold text-xs">4</div>
+          <div class="flex-1"><div class="font-bold">นายวิรัช มั่นคง</div><div class="text-xs text-slate-500">D005 · 095-555-6666</div></div>
+          <div class="text-right"><div class="font-bold text-lg">5</div><div class="text-xs text-slate-500">งาน</div></div>
+        </div>
+        <div class="flex items-center gap-3 p-2 hover:bg-slate-50 rounded-lg">
+          <div class="w-8 h-8 rounded-full bg-slate-300 grid place-items-center font-bold text-xs">5</div>
+          <div class="flex-1"><div class="font-bold">นายสมพร แสงทอง</div><div class="text-xs text-slate-500">D004 · 098-444-5555</div></div>
+          <div class="text-right"><div class="font-bold text-lg">3</div><div class="text-xs text-slate-500">งาน</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROW 5: Late Return Alert -->
+  <div class="card p-5 border-2 border-amber-300 bg-amber-50">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="font-bold text-amber-900 flex items-center gap-2">⚠️ Late Return Alert (เลยกำหนดกลับ)</h3>
+      <span class="text-xs px-2 py-1 bg-amber-500 text-white rounded-full font-bold">3 รายการ</span>
+    </div>
+    <table class="w-full text-sm">
+      <thead class="text-left text-xs text-slate-600 border-b border-amber-200">
+        <tr><th class="py-2">เลขที่</th><th>ผู้ขอ</th><th>ปลายทาง</th><th>คนขับ/รถ</th><th>กำหนดกลับ</th><th>เลยมา</th><th class="text-right">Action</th></tr>
+      </thead>
+      <tbody>
+        <tr class="border-b border-amber-100">
+          <td class="py-2 font-mono text-xs">OS-202605-0008</td>
+          <td>นายสุรชัย วงศ์ทอง</td>
+          <td>โรงงาน ABC จ.ระยอง</td>
+          <td class="text-xs">นายอนันต์ / ขถ-7100</td>
+          <td class="text-xs">22 พ.ค. 18:00</td>
+          <td><span class="badge-status bg-rose-200 text-rose-900">⚠ เลย 2 วัน</span></td>
+          <td class="text-right"><button class="text-xs text-indigo-600 hover:underline">📞 ติดตาม</button></td>
+        </tr>
+        <tr class="border-b border-amber-100">
+          <td class="py-2 font-mono text-xs">OS-202605-0009</td>
+          <td>นางสาวกานต์ ใจงาม</td>
+          <td>สำนักงาน HR กรุงเทพ</td>
+          <td class="text-xs">นายชัยวัฒน์ / ผง-3102</td>
+          <td class="text-xs">21 พ.ค. 18:00</td>
+          <td><span class="badge-status bg-amber-200 text-amber-900">⚠ เลย 1 วัน</span></td>
+          <td class="text-right"><button class="text-xs text-indigo-600 hover:underline">📞 ติดตาม</button></td>
+        </tr>
+        <tr>
+          <td class="py-2 font-mono text-xs">VR-202605-0008</td>
+          <td>นายสุรชัย วงศ์ทอง</td>
+          <td>ลูกค้า ABC ชลบุรี</td>
+          <td class="text-xs">ขับเอง / ฉม-3748</td>
+          <td class="text-xs">21 พ.ค. 16:00</td>
+          <td><span class="badge-status bg-amber-200 text-amber-900">⚠ เลย 4 ชม.</span></td>
+          <td class="text-right"><button class="text-xs text-indigo-600 hover:underline">📞 ติดตาม</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ROW 6: Vehicle Status + Recent Activity -->
+  <div class="grid lg:grid-cols-3 gap-4">
+    <!-- Vehicle Status -->
+    <div class="card p-5 lg:col-span-2">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold">🚗 สถานะรถบริษัท (10 คัน)</h3>
+        <a href="master.html" class="text-xs text-indigo-600 hover:underline">→ ดูทั้งหมด</a>
+      </div>
+      <table class="w-full text-sm">
+        <thead class="text-left text-xs text-slate-500 border-b">
+          <tr><th class="py-2">รหัส</th><th>ทะเบียน</th><th>จังหวัด</th><th>ยี่ห้อ/รุ่น</th><th>ไมล์รวม</th><th>สถานะ</th></tr>
+        </thead>
+        <tbody>
+          <tr class="border-b"><td class="py-2 font-mono text-xs">V001</td><td class="font-bold">9กง-4153</td><td class="text-xs">ชลบุรี</td><td>MITSUBISHI Xpander</td><td>45,231</td><td><span class="badge-status bg-indigo-100 text-indigo-700">กำลังใช้</span></td></tr>
+          <tr class="border-b"><td class="py-2 font-mono text-xs">V002</td><td class="font-bold">ผจ-2452</td><td class="text-xs">ชลบุรี</td><td>MITSUBISHI Triton</td><td>67,890</td><td><span class="badge-status bg-emerald-100 text-emerald-700">พร้อมใช้</span></td></tr>
+          <tr class="border-b"><td class="py-2 font-mono text-xs">V003</td><td class="font-bold">ขถ-7100</td><td class="text-xs">ชลบุรี</td><td>ISUZU D-Max</td><td>89,012</td><td><span class="badge-status bg-indigo-100 text-indigo-700">กำลังใช้</span></td></tr>
+          <tr class="border-b"><td class="py-2 font-mono text-xs">V004</td><td class="font-bold">ฉม-3748</td><td class="text-xs">ระยอง</td><td>ISUZU MU-X</td><td>34,567</td><td><span class="badge-status bg-emerald-100 text-emerald-700">พร้อมใช้</span></td></tr>
+          <tr class="border-b"><td class="py-2 font-mono text-xs">V005</td><td class="font-bold">ผง-3102</td><td class="text-xs">ชลบุรี</td><td>TOYOTA Commuter</td><td>123,456</td><td><span class="badge-status bg-emerald-100 text-emerald-700">พร้อมใช้</span></td></tr>
+          <tr class="border-b"><td class="py-2 font-mono text-xs">V007</td><td class="font-bold">กพ-2272</td><td class="text-xs">กรุงเทพ</td><td>MITSUBISHI Triton</td><td>156,789</td><td><span class="badge-status bg-rose-100 text-rose-700">แจ้งซ่อม</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Recent Activity Feed -->
+    <div class="card p-5">
+      <h3 class="font-bold mb-3">⚡ กิจกรรมล่าสุด</h3>
+      <div class="space-y-3">
+        <div class="flex gap-3">
+          <div class="w-2 h-2 rounded-full bg-emerald-500 mt-2"></div>
+          <div class="flex-1">
+            <div class="text-sm">✓ <b>OS-202605-0011</b> ถูก Match แล้ว</div>
+            <div class="text-xs text-slate-500">5 นาทีที่แล้ว · โดย กัญญา (EEG)</div>
+          </div>
+        </div>
+        <div class="flex gap-3">
+          <div class="w-2 h-2 rounded-full bg-orange-500 mt-2"></div>
+          <div class="flex-1">
+            <div class="text-sm">⚡ คำขอใหม่ <b>OS-202605-0012</b></div>
+            <div class="text-xs text-slate-500">12 นาที · โดย ภาคิน</div>
+          </div>
+        </div>
+        <div class="flex gap-3">
+          <div class="w-2 h-2 rounded-full bg-blue-500 mt-2"></div>
+          <div class="flex-1">
+            <div class="text-sm">📤 รปภ. บันทึก Check-Out <b>OS-0010</b></div>
+            <div class="text-xs text-slate-500">23 นาที · 9กง-4153</div>
+          </div>
+        </div>
+        <div class="flex gap-3">
+          <div class="w-2 h-2 rounded-full bg-purple-500 mt-2"></div>
+          <div class="flex-1">
+            <div class="text-sm">✓ หัวหน้าอนุมัติ <b>OS-0011</b></div>
+            <div class="text-xs text-slate-500">1 ชม. · โดย ปรีชา ก้องเกียรติ</div>
+          </div>
+        </div>
+        <div class="flex gap-3">
+          <div class="w-2 h-2 rounded-full bg-slate-400 mt-2"></div>
+          <div class="flex-1">
+            <div class="text-sm">📥 บันทึก Check-In <b>VR-0007</b></div>
+            <div class="text-xs text-slate-500">2 ชม. · +145 km</div>
+          </div>
+        </div>
+        <div class="flex gap-3">
+          <div class="w-2 h-2 rounded-full bg-emerald-500 mt-2"></div>
+          <div class="flex-1">
+            <div class="text-sm">+ เพิ่มรถใหม่ <b>V010</b></div>
+            <div class="text-xs text-slate-500">3 ชม. · TOYOTA Corolla</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="text-center text-xs text-slate-500 py-4">
+    💡 ข้อมูล Dashboard นี้เป็น Demo Mode — ถ้าใช้งานจริงจะดึงจาก Dataverse แบบ Real-time<br>
+    ดู spec ที่ <a href="powerbi.html" class="text-yellow-600 underline">📊 Power BI Design</a> · <a href="architecture.html" class="text-indigo-600 underline">🏗️ Schema</a>
+  </div>
+
+</div>
+
+<script>
+const baseColors = ['#6366f1','#10b981','#f59e0b','#ef4444','#a855f7','#06b6d4','#ec4899','#84cc16'];
+
+// 1. Donut: Status distribution
+new Chart(document.getElementById('chart-status'), {
+  type: 'doughnut',
+  data: {
+    labels: ['เสร็จสิ้น','กำลังใช้งาน','รออนุมัติ','รอ EEG','ปฏิเสธ'],
+    datasets: [{
+      data: [23, 8, 2, 1, 1],
+      backgroundColor: ['#10b981','#6366f1','#f59e0b','#fb923c','#ef4444'],
+      borderWidth: 0
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'right', labels: { font: { family: 'Sarabun' } } } }
+  }
+});
+
+// 2. Bar: Business vs Personal
+new Chart(document.getElementById('chart-trip'), {
+  type: 'bar',
+  data: {
+    labels: ['กิจบริษัท','กิจส่วนตัว'],
+    datasets: [{
+      label: 'จำนวนคำขอ',
+      data: [28, 7],
+      backgroundColor: ['#6366f1','#f59e0b'],
+      borderRadius: 6
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { y: { beginAtZero: true, ticks: { font: { family: 'Sarabun' } } }, x: { ticks: { font: { family: 'Sarabun', size: 13 } } } }
+  }
+});
+
+// 3. Line: Daily trend
+const days = Array.from({length: 22}, (_, i) => (i+1).toString());
+new Chart(document.getElementById('chart-trend'), {
+  type: 'line',
+  data: {
+    labels: days,
+    datasets: [
+      { label: 'Vehicle Request', data: [1,2,1,3,2,1,2,3,4,2,3,5,2,3,4,3,4,5,3,4,3,2], borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.1)', fill: true, tension: 0.4 },
+      { label: 'Off-site Request', data: [0,1,0,1,2,1,0,1,2,1,2,3,1,2,3,2,3,2,1,2,1,1], borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', fill: true, tension: 0.4 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { position: 'top' } },
+    scales: { y: { beginAtZero: true } }
+  }
+});
+
+// 4. Bar: by Department
+new Chart(document.getElementById('chart-dept'), {
+  type: 'bar',
+  data: {
+    labels: ['EEE','HR','IT','MKT','ACC','PRD'],
+    datasets: [{
+      label: 'จำนวนคำขอ',
+      data: [12, 8, 7, 4, 3, 1],
+      backgroundColor: '#6366f1',
+      borderRadius: 6
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: { x: { beginAtZero: true } }
+  }
+});
+
+// 5. Bar: Top 10 Vehicles
+new Chart(document.getElementById('chart-vehicle'), {
+  type: 'bar',
+  data: {
+    labels: ['9กง-4153','ผจ-2452','ขถ-7100','ฉม-3748','ผง-3102','ขฉ-6388','ขย-4625','มจ-2452','กพ-2272','9กง-4154'],
+    datasets: [{
+      label: 'จำนวนครั้ง',
+      data: [9, 7, 6, 5, 4, 3, 3, 2, 1, 1],
+      backgroundColor: ['#10b981','#10b981','#10b981','#6366f1','#6366f1','#6366f1','#6366f1','#6366f1','#ef4444','#6366f1'],
+      borderRadius: 6
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+    plugins: { legend: { display: false } },
+    scales: { x: { beginAtZero: true } }
+  }
+});
+
+// ============ 📡 LIVE DATA FROM API ============
+let allRequests = [];
+let allVehicleRequests = [];
+
+async function loadDashboardFromAPI() {
+  try {
+    const [offsite, vehicles] = await Promise.all([
+      DB.list('offsite-requests'),
+      DB.list('vehicle-requests').catch(() => [])
+    ]);
+    allRequests = offsite || [];
+    allVehicleRequests = vehicles || [];
+    applyDashboardFilters();
+  } catch (e) {
+    console.error('Dashboard load failed:', e);
+  }
+}
+
+// 🔍 Filter requests by period + dept
+function applyDashboardFilters() {
+  const period = document.getElementById('filter-period').value;
+  const dept = document.getElementById('filter-dept').value;
+  const now = new Date();
+
+  let filtered = [...allRequests];
+
+  // 🏢 Filter by department
+  if (dept) {
+    filtered = filtered.filter(r => r.dept === dept);
+  }
+
+  // 📅 Filter by period
+  if (period && period !== 'all') {
+    filtered = filtered.filter(r => {
+      const ts = r.created_at || r.start_datetime || '';
+      if (!ts) return false;
+      // แปลง DD/MM/YYYY เป็น Date
+      let d;
+      if (ts.includes('/')) {
+        const [datePart] = ts.split(' ');
+        const [day,month,year] = datePart.split('/');
+        d = new Date(`${year}-${month}-${day}`);
+      } else {
+        d = new Date(ts);
+      }
+      if (isNaN(d.getTime())) return false;
+
+      const diffDays = (now - d) / (1000 * 60 * 60 * 24);
+      switch (period) {
+        case 'today': return diffDays < 1 && d.getDate() === now.getDate();
+        case 'week': return diffDays <= 7;
+        case 'month': return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+        case 'quarter': return Math.floor(d.getMonth()/3) === Math.floor(now.getMonth()/3) && d.getFullYear() === now.getFullYear();
+        case 'year': return d.getFullYear() === now.getFullYear();
+        default: return true;
+      }
+    });
+  }
+
+  updateKPIs(filtered);
+  updateLastUpdate();
+}
+
+function updateKPIs(requests) {
+  // นับสถานะต่างๆ
+  const total = requests.length;
+  const done = requests.filter(r => r.status === 'Done').length;
+  const active = requests.filter(r => ['Pending','Approved','Assigned','CheckedOut','InProgress'].includes(r.status)).length;
+  const pending = requests.filter(r => r.status === 'Pending').length;
+  const totalKm = requests.reduce((sum, r) => sum + (r.total_distance || 0), 0);
+  const approvalRate = total > 0 ? Math.round(((done + active) / total) * 100) : 0;
+
+  const kpiTotal = document.getElementById('kpi-total');
+  const kpiDone = document.getElementById('kpi-done');
+  const kpiActive = document.getElementById('kpi-active');
+  const kpiKm = document.getElementById('kpi-km');
+  if (kpiTotal) kpiTotal.textContent = total.toLocaleString();
+  if (kpiDone) kpiDone.textContent = done.toLocaleString();
+  if (kpiActive) kpiActive.textContent = active.toLocaleString();
+  if (kpiKm) kpiKm.textContent = totalKm.toLocaleString();
+
+  // Sub-text
+  const totalSub = document.getElementById('kpi-total-sub');
+  const doneSub = document.getElementById('kpi-done-sub');
+  const activeSub = document.getElementById('kpi-active-sub');
+  if (totalSub) totalSub.textContent = `กรองแล้ว ${total} รายการ`;
+  if (doneSub) doneSub.textContent = `Success Rate ${approvalRate}%`;
+  if (activeSub) activeSub.textContent = `${pending} รออนุมัติ`;
+}
+
+function updateLastUpdate() {
+  const el = document.getElementById('last-update');
+  if (el) el.textContent = new Date().toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'medium' });
+}
+
+// 📥 Export to CSV
+function exportReport() {
+  const period = document.getElementById('filter-period').value;
+  const dept = document.getElementById('filter-dept').value;
+  if (allRequests.length === 0) { alert('⚠ ยังไม่มีข้อมูล'); return; }
+  const headers = ['Request_ID','Requester','Department','Start','End','Destination','Status','Vehicle','Driver','Distance_km'];
+  const rows = allRequests.map(r => [
+    r.request_id || '',
+    r.requester_name || '',
+    r.dept || '',
+    r.start_datetime || '',
+    r.end_datetime || '',
+    r.destination || '',
+    r.status || '',
+    r.assigned_vehicle_code || '',
+    r.assigned_driver_id || '',
+    r.total_distance || ''
+  ]);
+  const csv = [headers, ...rows].map(r => r.map(c => `"${(c||'').toString().replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `dashboard-${dept||'all'}-${period||'all'}-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  alert(`✓ Export สำเร็จ!\n📊 ${allRequests.length.toLocaleString()} รายการ`);
+}
+
+function updateAll() { loadDashboardFromAPI(); }
+
+// 🚀 Init
+loadDashboardFromAPI();
+// 🔄 Auto-refresh ทุก 30 วินาที
+setInterval(loadDashboardFromAPI, 30000);
+</script>
+
+</body>
+</html>

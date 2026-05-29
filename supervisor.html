@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Supervisor | Magic Link</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="db.js"></script>
+<style>body{font-family:'Sarabun',sans-serif;background:#f7f8fb}</style>
+</head>
+<body class="text-slate-800">
+
+<header class="bg-white border-b px-6 py-3 flex items-center justify-between">
+  <div class="flex items-center gap-3">
+    <a href="master.html" class="text-slate-700 hover:text-indigo-600 font-medium">← กลับหน้า EEG/Admin</a>
+    <div class="font-bold">✉️ Supervisor Inbox</div>
+    <a href="dashboard.html" class="ml-2 text-xs text-white bg-indigo-600 px-2 py-1 rounded hover:bg-indigo-500 font-bold">📊 Dashboard</a>
+    <a href="master.html" class="text-xs text-indigo-600 hover:underline">🗂️ Master Data</a>
+  </div>
+  <div class="flex items-center gap-2 text-sm">
+    <div class="w-8 h-8 rounded-full bg-orange-100 text-orange-700 grid place-items-center font-bold">ส</div>
+    <div>นายปรีชา ก้องเกียรติ · หัวหน้า EEE</div>
+  </div>
+</header>
+
+<div class="bg-yellow-100 border-b border-yellow-300 px-6 py-2.5 text-xs text-yellow-900 text-center"><b>⚠️ DEMO MODE</b> — ข้อมูลทุกอย่างในระบบเป็นข้อมูลสมมุติเพื่อสาธิตเท่านั้น ไม่ใช่ข้อมูลจริง</div>
+
+<div class="max-w-3xl mx-auto p-5">
+  <h1 class="text-2xl font-bold mb-1">📥 คำขอที่รอการอนุมัติ</h1>
+  <p class="text-slate-500 text-sm mb-4">คำขอที่ส่งถึงคุณผ่าน Magic Link — กดอนุมัติได้เลยโดยไม่ต้อง Log-in</p>
+
+  <!-- Email Card -->
+  <div class="bg-white rounded-2xl border overflow-hidden shadow">
+    <!-- Email Header -->
+    <div class="bg-gradient-to-r from-slate-50 to-slate-100 px-5 py-3 border-b">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="text-xl">📧</span>
+        <div>
+          <div class="font-bold text-base">Inbox</div>
+          <div class="text-xs text-slate-500">22 พ.ค. 2569 · 16:38 น.</div>
+        </div>
+      </div>
+      <div class="space-y-0.5 text-sm">
+        <div><span class="text-slate-500 inline-block w-16">From:</span> <b>noreply@e-pep.tbkk.co.th</b></div>
+        <div><span class="text-slate-500 inline-block w-16">Subject:</span> <b>📬 คำขอใหม่ #OS-202605-0009 รออนุมัติ</b></div>
+      </div>
+    </div>
+
+    <!-- Email Body -->
+    <div class="p-5 space-y-3 text-base">
+      <p>สวัสดี <b class="text-indigo-700">คุณปรีชา</b>,</p>
+      <p class="text-lg"><b>นางสาวกัญญา ดวงดี</b> <span class="text-slate-500 text-sm">(EEE)</span> ขอเดินทางออกนอกสถานที่</p>
+
+      <!-- 🗺️ เส้นทางการเดินทาง (Trip Route) -->
+      <div class="bg-gradient-to-br from-rose-50 to-orange-50 border border-rose-200 rounded-xl p-4 my-4">
+        <h3 class="font-bold text-base mb-3 flex items-center gap-2">
+          <span class="text-xl">🗺️</span>
+          <span>เส้นทางการเดินทาง</span>
+        </h3>
+
+        <!-- ขาไป -->
+        <div class="bg-white rounded-lg p-3 mb-2.5 border border-rose-100">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="text-xs font-bold px-2 py-0.5 bg-rose-500 text-white rounded-full">🚗 ขาไป</span>
+          </div>
+          <div class="flex items-stretch gap-2.5">
+            <div class="flex flex-col items-center pt-1">
+              <div class="w-2.5 h-2.5 rounded-full bg-green-500 ring-2 ring-green-100"></div>
+              <div class="flex-1 w-0.5 bg-gradient-to-b from-green-400 to-rose-400 my-1"></div>
+              <div class="w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-rose-100"></div>
+            </div>
+            <div class="flex-1 space-y-2">
+              <div>
+                <div class="text-xs text-slate-500">จุดเริ่มต้น</div>
+                <div class="font-bold text-sm" id="r-origin-out">บริษัท ทีบีเคเค (ประเทศไทย) จำกัด</div>
+              </div>
+              <div>
+                <div class="text-xs text-slate-500">ปลายทาง</div>
+                <div class="font-bold text-sm text-rose-700" id="r-destination">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ขากลับ -->
+        <div class="bg-white rounded-lg p-3 border border-blue-100">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="text-xs font-bold px-2 py-0.5 bg-blue-500 text-white rounded-full">🔄 ขากลับ</span>
+          </div>
+          <div class="flex items-stretch gap-2.5">
+            <div class="flex flex-col items-center pt-1">
+              <div class="w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-rose-100"></div>
+              <div class="flex-1 w-0.5 bg-gradient-to-b from-rose-400 to-green-400 my-1"></div>
+              <div class="w-2.5 h-2.5 rounded-full bg-green-500 ring-2 ring-green-100"></div>
+            </div>
+            <div class="flex-1 space-y-2">
+              <div>
+                <div class="text-xs text-slate-500">จุดเริ่มต้น (ขากลับ)</div>
+                <div class="font-bold text-sm" id="r-origin-return">—</div>
+              </div>
+              <div>
+                <div class="text-xs text-slate-500">ปลายทาง (กลับเข้าบริษัท)</div>
+                <div class="font-bold text-sm text-green-700" id="r-destination-return">บริษัท ทีบีเคเค (ประเทศไทย) จำกัด</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Request details -->
+      <div class="grid grid-cols-3 gap-2.5 my-4">
+        <div class="bg-slate-50 rounded-lg p-2.5 flex items-center gap-2">
+          <span class="text-xl">🗓️</span>
+          <div class="min-w-0">
+            <div class="text-xs text-slate-500">วันเวลา</div>
+            <div class="font-bold text-xs" id="r-datetime">—</div>
+          </div>
+        </div>
+        <div class="bg-slate-50 rounded-lg p-2.5 flex items-center gap-2">
+          <span class="text-xl">👥</span>
+          <div class="min-w-0">
+            <div class="text-xs text-slate-500">ผู้ร่วม</div>
+            <div class="font-bold text-xs" id="r-passenger-count">—</div>
+          </div>
+        </div>
+        <div class="bg-slate-50 rounded-lg p-2.5 flex items-center gap-2">
+          <span class="text-xl">🎯</span>
+          <div class="min-w-0">
+            <div class="text-xs text-slate-500">วัตถุประสงค์</div>
+            <div class="font-bold text-xs" id="r-purpose">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 👥 ผู้ร่วมเดินทาง (ละเอียด) -->
+      <div class="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-xl p-4 my-4">
+        <h3 class="font-bold text-base mb-2.5 flex items-center gap-2">
+          <span class="text-xl">👥</span>
+          <span>รายชื่อผู้ร่วมเดินทาง</span>
+          <span id="passenger-count-badge" class="ml-auto text-xs px-2 py-0.5 bg-blue-600 text-white rounded-full">0 คน</span>
+        </h3>
+        <div id="passenger-detail-list" class="space-y-2">
+          <div class="text-center text-sm text-slate-500 py-3">⏳ กำลังโหลดจาก API...</div>
+        </div>
+      </div>
+
+      <!-- Magic Link Box -->
+      <div class="mt-4 p-4 bg-gradient-to-br from-indigo-50 to-purple-50 border border-indigo-200 rounded-xl">
+        <div class="flex items-center gap-2 mb-3">
+          <span class="text-xl">🔗</span>
+          <div>
+            <div class="font-bold text-base">Magic Link (ไม่ต้อง Log-in)</div>
+            <div class="text-xs text-indigo-700">⏰ หมดอายุ 23 ชั่วโมง 45 นาที</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 mt-3">
+          <button onclick="approve()" class="px-4 py-3.5 bg-green-600 text-white rounded-xl text-lg font-bold hover:bg-green-700 shadow transition">
+            ✓ อนุมัติ
+          </button>
+          <button onclick="reject()" class="px-4 py-3.5 bg-red-500 text-white rounded-xl text-lg font-bold hover:bg-red-600 shadow transition">
+            ✕ ปฏิเสธ
+          </button>
+        </div>
+
+        <div class="mt-3 p-2 bg-white/60 rounded-lg text-xs text-center text-slate-600">
+          ⚡ <b>First-Come, First-Served</b> — Approver 2 จะถูกตัดออกถ้าคุณคลิกก่อน
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- 🎨 Custom Modal (Centered) -->
+<div id="modal-backdrop" class="hidden fixed inset-0 bg-black/50 z-50 grid place-items-center p-4 backdrop-blur-sm">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-fadein">
+    <div id="modal-header" class="px-5 py-3 border-b flex items-center gap-2">
+      <span id="modal-icon" class="text-2xl">💬</span>
+      <div id="modal-title" class="font-bold text-base">ยืนยัน</div>
+    </div>
+    <div class="p-5">
+      <div id="modal-message" class="text-sm text-slate-700 whitespace-pre-line mb-3"></div>
+      <textarea id="modal-input" class="hidden w-full border-2 border-slate-200 rounded-lg p-3 text-sm focus:border-indigo-500 focus:outline-none resize-none" rows="3" placeholder="กรุณาระบุ..."></textarea>
+    </div>
+    <div class="px-5 py-3 bg-slate-50 border-t flex justify-end gap-2">
+      <button id="modal-cancel" class="px-4 py-2 bg-white border-2 border-slate-200 rounded-lg text-sm font-bold hover:bg-slate-100 transition">ยกเลิก</button>
+      <button id="modal-ok" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-bold hover:bg-indigo-700 transition">ตกลง</button>
+    </div>
+  </div>
+</div>
+
+<style>
+@keyframes fadein { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+.animate-fadein { animation: fadein 0.15s ease-out; }
+</style>
+
+<script>
+// 🎨 Custom Modal System (replaces alert/confirm/prompt — centered on screen)
+function showModal(opts) {
+  return new Promise((resolve) => {
+    const bd = document.getElementById('modal-backdrop');
+    const icon = document.getElementById('modal-icon');
+    const title = document.getElementById('modal-title');
+    const msg = document.getElementById('modal-message');
+    const input = document.getElementById('modal-input');
+    const okBtn = document.getElementById('modal-ok');
+    const cancelBtn = document.getElementById('modal-cancel');
+
+    icon.textContent = opts.icon || '💬';
+    title.textContent = opts.title || 'ยืนยัน';
+    msg.textContent = opts.message || '';
+
+    if (opts.type === 'prompt') {
+      input.classList.remove('hidden');
+      input.value = '';
+      input.placeholder = opts.placeholder || 'กรุณาระบุ...';
+      setTimeout(() => input.focus(), 100);
+    } else {
+      input.classList.add('hidden');
+    }
+
+    // Button text
+    okBtn.textContent = opts.okText || 'ตกลง';
+    cancelBtn.textContent = opts.cancelText || 'ยกเลิก';
+    cancelBtn.style.display = (opts.type === 'alert') ? 'none' : '';
+
+    // Button color
+    okBtn.className = `px-4 py-2 text-white rounded-lg text-sm font-bold transition ${opts.okColor || 'bg-indigo-600 hover:bg-indigo-700'}`;
+
+    bd.classList.remove('hidden');
+
+    const cleanup = () => {
+      bd.classList.add('hidden');
+      okBtn.onclick = null;
+      cancelBtn.onclick = null;
+    };
+    okBtn.onclick = () => {
+      const val = (opts.type === 'prompt') ? input.value.trim() : true;
+      cleanup();
+      resolve(val);
+    };
+    cancelBtn.onclick = () => {
+      cleanup();
+      resolve(opts.type === 'prompt' ? '' : false);
+    };
+  });
+}
+const $alert = (message, title, icon) => showModal({ type: 'alert', message, title: title || 'แจ้งเตือน', icon: icon || 'ℹ️' });
+const $confirm = (message, title, icon) => showModal({ type: 'confirm', message, title: title || 'ยืนยัน', icon: icon || '❓' });
+const $prompt = (message, title, placeholder, icon) => showModal({ type: 'prompt', message, title: title || 'กรุณาระบุข้อมูล', placeholder, icon: icon || '✏️' });
+</script>
+
+<script>
+let currentReq = null;
+let allEmployees = [];
+
+// 📡 โหลดคำขอ Pending ล่าสุดจาก API พร้อมข้อมูลพนักงาน
+async function loadPendingRequest() {
+  try {
+    const [requests, employees] = await Promise.all([
+      DB.list('offsite-requests'),
+      DB.list('employees')
+    ]);
+    allEmployees = employees;
+    // หา Pending request ที่ใหม่ที่สุด
+    const pending = (requests || []).filter(r => r.status === 'Pending' || r.status === 'InProgress' || !r.status);
+    if (pending.length === 0) {
+      currentReq = requests[0] || null;
+    } else {
+      pending.sort((a,b) => (b.request_id||'').localeCompare(a.request_id||''));
+      currentReq = pending[0];
+    }
+    if (!currentReq) {
+      document.getElementById('passenger-detail-list').innerHTML = '<div class="text-center text-sm text-slate-500 py-4">📭 ไม่มีคำขอที่รออนุมัติ</div>';
+      return;
+    }
+    renderRequestDetails(currentReq);
+  } catch (e) {
+    console.error(e);
+    document.getElementById('passenger-detail-list').innerHTML = `<div class="text-center text-rose-500 py-4">❌ โหลดจาก API ไม่ได้: ${e.message}</div>`;
+  }
+}
+
+function renderRequestDetails(req) {
+  // Update route cards
+  document.getElementById('r-origin-out').textContent = req.origin_out || 'บริษัท ทีบีเคเค (ประเทศไทย) จำกัด';
+  document.getElementById('r-destination').textContent = req.destination || '-';
+  document.getElementById('r-origin-return').textContent = req.origin_return || req.destination || '-';
+  document.getElementById('r-destination-return').textContent = req.destination_return || 'บริษัท ทีบีเคเค (ประเทศไทย) จำกัด';
+  document.getElementById('r-datetime').textContent = `${req.start_datetime || ''} → ${req.end_datetime || ''}`;
+  document.getElementById('r-purpose').textContent = req.trip_category || 'ติดต่อลูกค้า';
+  const passengers = Array.isArray(req.passengers) ? req.passengers : [];
+  const driverOpt = req.driver_option === 'self' || req.driver_option === 'Self' ? '🤚 ขับเอง' : '👨‍✈️ ให้คนขับ';
+  document.getElementById('r-passenger-count').textContent = `${passengers.length} คน · ${driverOpt}`;
+  document.getElementById('passenger-count-badge').textContent = `${passengers.length} คน`;
+
+  // Add requester info to passengers (top of list)
+  const requester = allEmployees.find(e => e.id === req.requester_id);
+  const allPeople = requester ? [{ ...requester, _isRequester: true }] : [];
+  passengers.forEach(pid => {
+    const p = allEmployees.find(e => e.id === pid);
+    if (p) allPeople.push(p);
+  });
+
+  if (allPeople.length === 0) {
+    document.getElementById('passenger-detail-list').innerHTML = '<div class="text-center text-sm text-slate-500 py-4">ไม่มีผู้ร่วมเดินทาง</div>';
+    return;
+  }
+
+  document.getElementById('passenger-detail-list').innerHTML = allPeople.map((p, i) => {
+    const initial = (p.name || '?').replace(/^(นาย|นางสาว|นาง)/, '').charAt(0);
+    const isRequester = p._isRequester;
+    return `<div class="bg-white border ${isRequester?'border-indigo-400':''} rounded-lg p-2.5 flex items-center gap-2.5">
+      <div class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 text-white grid place-items-center font-bold text-base flex-shrink-0">${initial}</div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="font-bold text-sm">${p.name}</div>
+          ${isRequester ? '<span class="text-[10px] px-1.5 py-0.5 bg-indigo-600 text-white rounded-full">👤 ผู้ขอ</span>' : '<span class="text-[10px] px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded-full">ผู้ร่วม</span>'}
+        </div>
+        <div class="text-xs text-slate-600 mt-0.5">🆔 ${p.id} · 🏢 ${p.dept || '-'} · 💼 ${p.position || '-'}${p.email ? ` · 📧 ${p.email}` : ''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// แสดงหน้าเสร็จสิ้นแทน reload (ไม่ให้ดูเหมือนเด้งมาคำขอเดิม)
+function showCompletedScreen(html) {
+  document.querySelector('.max-w-3xl').innerHTML = html;
+}
+
+let approvingNow = false;
+async function approve() {
+  if (approvingNow) return; // กันกดซ้ำ
+  if (!currentReq) { await $alert('ไม่พบคำขอ', 'ไม่พบข้อมูล', '⚠️'); return; }
+  const ok = await showModal({
+    type: 'confirm',
+    icon: '✓',
+    title: 'ยืนยันการอนุมัติ',
+    message: `ยืนยันอนุมัติคำขอ ${currentReq.request_id}?\n\nระบบจะส่งต่อให้ EEG/Admin จัดสรร คน+รถ ทันที`,
+    okText: '✓ อนุมัติ',
+    okColor: 'bg-green-600 hover:bg-green-700'
+  });
+  if (!ok) return;
+  approvingNow = true;
+  const approvedId = currentReq.request_id;
+  try {
+    await DB.update('offsite-requests', approvedId, {
+      ...currentReq,
+      status: 'Approved',
+      approved_by: 'หัวหน้าทดสอบ S',
+      approved_at: new Date().toISOString()
+    });
+    await DB.add('audit-logs', {
+      timestamp: new Date().toISOString(),
+      action: 'request_approved',
+      actor: '00100',
+      entity_id: approvedId
+    });
+
+    // ✅ แสดงหน้า "ส่งให้ EEG แล้ว" — ครั้งเดียว ไม่เด้งกลับไปคำขอใบอื่น
+    let countdown = 5;
+    showCompletedScreen(`
+      <div class="bg-white rounded-2xl border-2 border-green-300 shadow-2xl p-8 text-center">
+        <div class="w-24 h-24 mx-auto rounded-full bg-green-100 grid place-items-center text-6xl mb-5 animate-pulse">✅</div>
+        <h2 class="text-3xl font-bold text-green-700 mb-3">อนุมัติเรียบร้อย!</h2>
+        <div class="inline-block bg-green-50 border border-green-200 rounded-full px-4 py-1.5 text-sm text-green-800 font-bold mb-4">
+          📋 คำขอ ${approvedId}
+        </div>
+
+        <!-- ส่งต่อให้ EEG -->
+        <div class="bg-gradient-to-r from-indigo-50 to-blue-50 border-2 border-indigo-200 rounded-2xl p-5 my-5 max-w-lg mx-auto">
+          <div class="flex items-center justify-center gap-3 mb-3">
+            <div class="text-3xl">📤</div>
+            <div class="text-left">
+              <div class="font-bold text-indigo-900">ส่งต่อให้ EEG / Admin แล้ว</div>
+              <div class="text-xs text-indigo-700">เพื่อจัดสรรคนขับ + รถ ให้พนักงาน</div>
+            </div>
+          </div>
+          <div class="bg-white/70 rounded-lg p-3 text-xs text-slate-600 text-left space-y-1">
+            <div>✅ <b>API:</b> PUT /api/offsite-requests/${approvedId}</div>
+            <div>✅ <b>Status:</b> Pending → <span class="text-green-700 font-bold">Approved</span></div>
+            <div>✅ <b>Audit Log:</b> บันทึกการอนุมัติเรียบร้อย</div>
+            <div>📧 <b>Email Notify:</b> EEG Team + พนักงาน</div>
+          </div>
+        </div>
+
+        <p class="text-sm text-slate-500 mb-4">ระบบจะพาคุณไปหน้า EEG Match Panel ใน <span id="auto-countdown" class="font-bold text-indigo-700">${countdown}</span> วินาที</p>
+        <div class="grid grid-cols-2 gap-3 max-w-md mx-auto">
+          <a href="eeg.html" class="px-4 py-3 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 shadow">🎯 ไปหน้า EEG Match Panel</a>
+          <a href="master.html" class="px-4 py-3 bg-slate-200 text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-300">🏠 กลับหน้า Admin</a>
+        </div>
+      </div>
+    `);
+    // Auto-redirect countdown
+    const cdEl = document.getElementById('auto-countdown');
+    const timer = setInterval(() => {
+      countdown--;
+      if (cdEl) cdEl.textContent = countdown;
+      if (countdown <= 0) {
+        clearInterval(timer);
+        location.href = 'eeg.html';
+      }
+    }, 1000);
+  } catch (e) {
+    approvingNow = false;
+    await $alert('Error: ' + e.message, 'เกิดข้อผิดพลาด', '❌');
+  }
+}
+async function reject() {
+  if (!currentReq) { await $alert('ไม่พบคำขอ', 'ไม่พบข้อมูล', '⚠️'); return; }
+  const reason = await showModal({
+    type: 'prompt',
+    icon: '✕',
+    title: 'ปฏิเสธคำขอ',
+    message: 'กรุณาระบุเหตุผลปฏิเสธ:',
+    placeholder: 'พิมพ์เหตุผลที่ปฏิเสธคำขอนี้...',
+    okText: '✕ ปฏิเสธ',
+    okColor: 'bg-red-500 hover:bg-red-600'
+  });
+  if (!reason) return;
+  const rejectedId = currentReq.request_id;
+  try {
+    await DB.update('offsite-requests', rejectedId, {
+      ...currentReq, status: 'Rejected', reject_reason: reason
+    });
+    showCompletedScreen(`
+      <div class="bg-white rounded-2xl border border-rose-200 shadow-lg p-8 text-center">
+        <div class="w-20 h-20 mx-auto rounded-full bg-rose-100 grid place-items-center text-5xl mb-4">✕</div>
+        <h2 class="text-2xl font-bold text-rose-700 mb-2">ปฏิเสธคำขอแล้ว</h2>
+        <p class="text-slate-600 mb-1">คำขอ <b>${rejectedId}</b> ถูกปฏิเสธ</p>
+        <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 my-4 text-sm text-rose-800 max-w-md mx-auto text-left">
+          <b>เหตุผล:</b><br>${reason}
+        </div>
+        <p class="text-sm text-slate-500 mb-6">📧 ระบบแจ้งกลับไปยังพนักงานแล้ว</p>
+        <div class="grid grid-cols-2 gap-3 max-w-md mx-auto">
+          <a href="dashboard.html" class="px-4 py-3 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700">📊 ไปหน้า Dashboard</a>
+          <a href="master.html" class="px-4 py-3 bg-slate-200 text-slate-700 rounded-xl text-sm font-bold hover:bg-slate-300">🏠 กลับหน้า Admin</a>
+        </div>
+      </div>
+    `);
+  } catch (e) {
+    await $alert('Error: ' + e.message, 'เกิดข้อผิดพลาด', '❌');
+  }
+}
+
+loadPendingRequest();
+</script>
+
+</body>
+</html>

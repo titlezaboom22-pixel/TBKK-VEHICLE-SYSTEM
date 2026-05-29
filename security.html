@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Security | Check-In/Out</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="db.js"></script>
+<style>
+body{font-family:'Sarabun',sans-serif;background:#f7f8fb}
+@keyframes bellring {
+  0%,100% { transform: rotate(0); }
+  10%,30% { transform: rotate(-15deg); }
+  20%,40% { transform: rotate(15deg); }
+}
+.bell-ring { animation: bellring 1.2s ease infinite; transform-origin: top center; display:inline-block; }
+@keyframes pulse-dot {
+  0%,100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.3); }
+}
+.pulse-dot { animation: pulse-dot 1s ease infinite; }
+@keyframes slideDown {
+  from { transform: translateY(-100%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.slide-down { animation: slideDown 0.4s ease-out; }
+</style>
+</head>
+<body class="text-slate-800">
+
+<!-- 🔔 Floating Notification Toast (เด้งจากด้านบน) -->
+<div id="notif-toast" class="hidden fixed top-4 right-4 z-50 max-w-sm slide-down">
+  <div class="bg-white rounded-2xl shadow-2xl border-2 border-rose-300 overflow-hidden">
+    <div class="bg-gradient-to-r from-rose-500 to-pink-500 text-white px-4 py-2 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="bell-ring text-xl">🔔</span>
+        <span class="font-bold text-sm">Security Alert!</span>
+      </div>
+      <button onclick="closeNotifToast()" class="text-white/80 hover:text-white text-lg">✕</button>
+    </div>
+    <div class="p-3" id="notif-toast-body"></div>
+  </div>
+</div>
+
+<!-- 📐 Layout: Sidebar + Main -->
+<div class="flex min-h-screen">
+
+  <!-- 🎨 SIDEBAR -->
+  <aside class="w-64 bg-gradient-to-b from-rose-900 to-rose-800 text-white flex flex-col fixed left-0 top-0 h-screen overflow-y-auto z-40">
+    <!-- Brand -->
+    <div class="px-5 py-4 border-b border-rose-700">
+      <div class="flex items-center gap-2">
+        <div class="text-2xl">🛡️</div>
+        <div>
+          <div class="font-bold text-base leading-tight">VEHICLE SYSTEM</div>
+          <div class="text-[10px] text-rose-200">Security Console</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Info -->
+    <div class="px-5 py-4 border-b border-rose-700 bg-rose-800/50">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-400 to-rose-500 text-white grid place-items-center font-bold text-base" id="sb-guard-avatar">ม</div>
+        <div class="flex-1 min-w-0">
+          <div class="font-bold text-sm truncate" id="sb-guard-name">นายบุญเลิศ รักษาดี</div>
+          <div class="text-[10px] text-amber-200" id="sb-guard-role">🛡️ รปภ.</div>
+        </div>
+      </div>
+      <div class="mt-2 text-[10px] text-rose-200 truncate" id="sb-guard-gate">🚪 ประตู 1 (หน้า) · กะเช้า</div>
+    </div>
+
+    <!-- Menu -->
+    <nav class="flex-1 px-3 py-4 space-y-1">
+      <div class="text-[10px] text-rose-300 uppercase font-bold px-3 mb-1">เมนูหลัก</div>
+      <a href="javascript:void(0)" onclick="showInboxView();return false;" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-rose-700/50 transition text-sm cursor-pointer">
+        <span class="text-lg">🛡️</span>
+        <span class="flex-1">Check Off-site</span>
+        <span id="sb-badge" class="hidden text-[10px] bg-amber-400 text-rose-900 px-1.5 py-0.5 rounded-full font-bold">0</span>
+      </a>
+      <a href="javascript:void(0)" onclick="showHistoryView();return false;" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-rose-700/50 transition text-sm cursor-pointer">
+        <span class="text-lg">📜</span>
+        <span>ดูประวัติ Check-In/Out</span>
+      </a>
+
+      <div class="text-[10px] text-rose-300 uppercase font-bold px-3 mt-4 mb-1">การติดต่อ</div>
+      <div class="px-3 py-2 text-xs text-rose-100">
+        <div>📞 EEG/Admin: <b>09-8111-2233</b></div>
+        <div>📞 หัวหน้า รปภ.: <b>09-1234-5678</b></div>
+      </div>
+    </nav>
+
+    <!-- Logout -->
+    <div class="px-3 py-4 border-t border-rose-700">
+      <a href="index.html" onclick="localStorage.removeItem('TBKK_SESSION')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/40 text-amber-200 transition text-sm font-bold">
+        <span class="text-lg">🚪</span>
+        <span>ออกจากระบบ</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- 📄 MAIN CONTENT -->
+  <div class="flex-1 ml-64">
+    <!-- Top Bar -->
+    <header class="bg-white border-b px-6 py-3 flex items-center justify-between sticky top-0 z-30">
+      <div>
+        <div class="text-xs text-slate-500">🛡️ Security Console</div>
+        <div class="font-bold text-lg" id="top-page-title">Check Off-site</div>
+      </div>
+      <div class="flex items-center gap-3">
+        <!-- 🔔 Bell with Badge -->
+        <button onclick="scrollToInbox()" class="relative px-2 py-1 hover:bg-slate-100 rounded">
+          <span id="bell-icon" class="text-xl">🔔</span>
+          <span id="bell-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 bg-rose-500 text-white text-[10px] font-bold rounded-full grid place-items-center ring-2 ring-white">0</span>
+        </button>
+        <div class="flex items-center gap-2 text-sm">
+          <div class="w-8 h-8 rounded-full bg-rose-100 text-rose-700 grid place-items-center font-bold" id="guard-avatar">ม</div>
+          <div id="guard-info" class="hidden md:block">นายบุญเลิศ · รปภ.</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="bg-yellow-100 border-b border-yellow-300 px-6 py-2 text-xs text-yellow-900 text-center"><b>⚠️ DEMO MODE</b> — ข้อมูลทุกอย่างในระบบเป็นข้อมูลสมมุติเพื่อสาธิตเท่านั้น ไม่ใช่ข้อมูลจริง</div>
+
+<div class="p-6">
+  <!-- Page title -->
+  <div class="mb-4 pb-3 border-b" id="page-header">
+    <h1 class="text-2xl font-bold text-slate-800 flex items-center gap-2" id="page-h1">
+      <span class="text-3xl">🛡️</span>
+      Check Off-site
+      <span class="text-xs font-normal text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full ml-2">ตรวจรถออกนอกสถานที่</span>
+    </h1>
+    <p class="text-sm text-slate-500 mt-1" id="page-subtitle">บันทึกเลขไมล์ + รูปถ่าย ตอนรถออก / กลับเข้าบริษัท</p>
+  </div>
+
+  <!-- 🔔 Security notifications (Inbox-style) -->
+  <div id="sec-inbox" class="bg-white rounded-2xl shadow-sm border overflow-hidden mb-4 max-w-3xl">
+    <!-- Header -->
+    <div class="px-4 py-3 border-b flex items-center justify-between bg-white">
+      <div class="font-bold text-slate-800">Security <span class="font-normal text-slate-500">notifications</span></div>
+      <div class="relative">
+        <span class="text-xl text-slate-400">🔔</span>
+        <span id="inbox-bell-dot" class="hidden absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-rose-500 rounded-full ring-2 ring-white pulse-dot"></span>
+      </div>
+    </div>
+    <!-- Subheader + Filter -->
+    <div class="px-4 pt-3 pb-2 border-b">
+      <div class="text-sm text-slate-500 mb-2">🗓️ คิวงาน <span id="queue-count" class="text-slate-400">(0)</span></div>
+      <!-- 🔎 Filter Buttons -->
+      <div class="flex gap-2 flex-wrap">
+        <button onclick="setDateFilter('today')" id="filter-today" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold border-2 border-rose-500 bg-rose-500 text-white transition">
+          📅 วันนี้
+          <span id="cnt-today" class="ml-1 text-[10px] bg-white/30 px-1.5 rounded-full">0</span>
+        </button>
+        <button onclick="setDateFilter('tomorrow')" id="filter-tomorrow" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold border-2 border-slate-200 hover:border-rose-300 transition">
+          ⏭️ พรุ่งนี้
+          <span id="cnt-tomorrow" class="ml-1 text-[10px] bg-slate-100 px-1.5 rounded-full">0</span>
+        </button>
+        <button onclick="setDateFilter('all')" id="filter-all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold border-2 border-slate-200 hover:border-rose-300 transition">
+          📋 ทั้งหมด
+          <span id="cnt-all" class="ml-1 text-[10px] bg-slate-100 px-1.5 rounded-full">0</span>
+        </button>
+      </div>
+      <div class="text-[11px] text-slate-400 mt-2">👆 คลิกรายการเพื่อ Check-Out / Check-In</div>
+    </div>
+    <!-- List -->
+    <div id="queue-list" class="px-4 pb-4 space-y-2 pt-2">
+      <div class="text-sm text-slate-400 text-center py-4">⏳ กำลังโหลดจาก API...</div>
+    </div>
+  </div>
+
+  <!-- Active request - Verification Card -->
+  <div id="active-request" class="hidden bg-gradient-to-br from-emerald-50 to-teal-50 border-2 border-emerald-400 rounded-2xl p-4 mb-4">
+    <div class="flex items-center justify-between gap-2 mb-2">
+      <div>
+        <div class="font-bold text-lg" id="ar-title">—</div>
+        <div class="text-sm text-slate-700" id="ar-dest">—</div>
+      </div>
+      <span class="text-[10px] font-bold px-2 py-0.5 bg-amber-100 text-amber-800 border border-amber-300 rounded-full">📋 ตรวจสอบให้ตรงกัน</span>
+    </div>
+
+    <!-- Verification Grid: รถ + คนขับ -->
+    <div class="mt-3 grid md:grid-cols-2 gap-3">
+
+      <!-- 🚗 ทะเบียนรถ -->
+      <div class="bg-white rounded-xl border-2 border-blue-300 p-3">
+        <div class="flex items-center justify-between mb-1">
+          <div class="text-[10px] font-bold text-blue-700 uppercase tracking-wider">🚗 รถที่ขอ</div>
+          <span class="text-[9px] text-slate-500">เทียบกับรถจริง</span>
+        </div>
+        <div id="ar-plate-big" class="text-2xl font-bold text-slate-900 font-mono tracking-wider text-center py-2 bg-blue-50 rounded-lg">—</div>
+        <div class="text-xs text-slate-600 text-center mt-1" id="ar-vehicle-detail">—</div>
+      </div>
+
+      <!-- 👨‍✈️ คนขับ -->
+      <div class="bg-white rounded-xl border-2 border-indigo-300 p-3">
+        <div class="flex items-center justify-between mb-1">
+          <div class="text-[10px] font-bold text-indigo-700 uppercase tracking-wider">👨‍✈️ คนขับที่ขอ</div>
+          <span class="text-[9px] text-slate-500">เทียบกับคนจริง</span>
+        </div>
+        <div id="ar-driver-name" class="text-lg font-bold text-slate-900 text-center py-2 bg-indigo-50 rounded-lg">—</div>
+        <div class="text-xs text-slate-600 text-center mt-1" id="ar-driver-detail">—</div>
+      </div>
+
+    </div>
+
+    <div class="text-sm text-slate-700 mt-3 flex items-center gap-2">
+      <span class="text-lg">👥</span>
+      <span id="ar-passengers">ผู้ร่วม: — คน</span>
+    </div>
+  </div>
+
+  <!-- Empty state -->
+  <div id="empty-state" class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-8 mb-4 text-center">
+    <div class="text-5xl mb-2">📭</div>
+    <div class="font-bold text-slate-600">ยังไม่ได้เลือกงาน</div>
+    <div class="text-sm text-slate-500 mt-1">คลิกการ์ดด้านบนเพื่อเริ่ม Check-Out หรือ Check-In</div>
+  </div>
+
+  <div id="check-forms" class="hidden">
+    <!-- 📌 Step Indicator -->
+    <div class="mb-4 bg-white rounded-xl border p-3">
+      <div class="flex items-center gap-2">
+        <div id="step-1" class="flex-1 flex items-center gap-2 p-2 rounded-lg border-2">
+          <div id="step-1-num" class="w-7 h-7 rounded-full grid place-items-center font-bold text-sm">1</div>
+          <div class="text-sm">
+            <div class="font-bold">Check-Out</div>
+            <div class="text-[10px] text-slate-500" id="step-1-status">รถออกจากบริษัท</div>
+          </div>
+        </div>
+        <div class="text-slate-300">→</div>
+        <div id="step-2" class="flex-1 flex items-center gap-2 p-2 rounded-lg border-2">
+          <div id="step-2-num" class="w-7 h-7 rounded-full grid place-items-center font-bold text-sm">2</div>
+          <div class="text-sm">
+            <div class="font-bold">Check-In</div>
+            <div class="text-[10px] text-slate-500" id="step-2-status">รถกลับเข้าบริษัท</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  <div id="form-grid" class="grid md:grid-cols-1 gap-4">
+    <!-- Check-Out -->
+    <div id="checkout-card" class="bg-white rounded-2xl border p-5">
+      <h3 class="font-bold text-blue-700 mb-3 flex items-center gap-2">📤 Check-Out (ขาออก)</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="text-sm font-medium flex items-center gap-2">
+            เลขไมล์ขาออก <span class="text-red-500">*</span>
+            <span class="text-[10px] font-normal text-amber-700 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full">📢 สอบถามจากพนักงาน/คนขับ</span>
+          </label>
+          <input id="out-mile" type="number" placeholder="กรอกเลขไมล์ตามที่อ่านจากหน้าปัดรถ" class="mt-1 w-full border rounded-lg px-3 py-2 text-lg font-bold focus:ring-2 focus:ring-blue-500 outline-none">
+          <div class="text-[11px] text-slate-500 mt-1">💡 รปภ. ดูหน้าปัดรถจริง หรือสอบถามจากพนักงาน — กรอกตามจริง</div>
+        </div>
+        <div>
+          <label class="text-sm font-medium">เวลาออก</label>
+          <div class="mt-1 px-3 py-2 bg-slate-50 rounded-lg text-sm" id="out-time">—</div>
+        </div>
+        <!-- 📦 มีของ / ไม่มีของ -->
+        <div>
+          <label class="text-sm font-medium block mb-2">📦 มีสิ่งของนำออกหรือไม่? <span class="text-red-500">*</span></label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="setHasItems('out', true)" id="out-has-yes" class="py-3 border-2 border-slate-200 rounded-lg font-bold hover:border-amber-400 hover:bg-amber-50 transition flex items-center justify-center gap-2">
+              <span class="text-xl">📦</span>
+              <span>มีของ</span>
+            </button>
+            <button type="button" onclick="setHasItems('out', false)" id="out-has-no" class="py-3 border-2 border-slate-200 rounded-lg font-bold hover:border-emerald-400 hover:bg-emerald-50 transition flex items-center justify-center gap-2">
+              <span class="text-xl">✓</span>
+              <span>ไม่มีของ</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 📷 รูปถ่าย (แสดงเฉพาะเมื่อ "มีของ") -->
+        <div id="out-photo-section" class="hidden">
+          <label class="text-sm font-medium">📷 รูปถ่ายของที่นำออก <span class="text-slate-400 text-xs">(สูงสุด 10 รูป)</span></label>
+          <input type="file" id="out-photo-input" accept="image/*" capture="environment" multiple class="hidden" onchange="addPhotos('out', this.files)">
+          <div id="out-photos" class="mt-2 grid grid-cols-5 gap-2">
+            <button type="button" onclick="document.getElementById('out-photo-input').click()" class="aspect-square border-2 border-dashed border-blue-400 bg-blue-50 rounded-lg grid place-items-center text-blue-600 text-2xl cursor-pointer hover:bg-blue-100 transition">
+              <div class="text-center">
+                <div>📷</div>
+                <div class="text-[10px] font-normal mt-0.5">เพิ่มรูป</div>
+              </div>
+            </button>
+          </div>
+          <div class="text-xs text-slate-500 mt-1">บันทึก <span id="out-count">0</span>/10 รูป</div>
+        </div>
+
+        <!-- ✓ ไม่มีของ - แสดง confirmation -->
+        <div id="out-no-items-msg" class="hidden bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-sm text-emerald-800">
+          ✓ <b>ไม่มีสิ่งของนำออก</b> — รปภ. ได้ตรวจสอบรถยืนยันแล้วว่ารถออกโดยไม่มีของในรถ
+        </div>
+
+        <button onclick="doCheckOut()" class="w-full py-3 bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700">✓ บันทึก Check-Out</button>
+      </div>
+    </div>
+
+    <!-- Check-In -->
+    <div id="checkin-card" class="bg-white rounded-2xl border p-5">
+      <h3 class="font-bold text-rose-700 mb-3 flex items-center gap-2">📥 Check-In (ขากลับ)</h3>
+      <div class="space-y-3">
+        <div>
+          <label class="text-sm font-medium flex items-center gap-2">
+            เลขไมล์ขากลับ <span class="text-red-500">*</span>
+            <span class="text-[10px] font-normal text-amber-700 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full">📢 สอบถามจากพนักงาน/คนขับ</span>
+          </label>
+          <div class="mt-1 flex gap-2 items-center">
+            <input id="in-mile" type="number" placeholder="กรอกเลขไมล์ตามที่อ่านจากหน้าปัดรถ" class="flex-1 border rounded-lg px-3 py-2 text-lg font-bold focus:ring-2 focus:ring-rose-500 outline-none">
+            <span id="diff" class="text-sm font-bold text-slate-500 whitespace-nowrap">+0 km</span>
+          </div>
+          <div class="text-[11px] text-slate-500 mt-1">💡 รปภ. ดูหน้าปัดรถจริง หรือสอบถามจากคนขับ — กรอกตามจริง</div>
+          <div id="mile-error" class="hidden mt-1 text-xs text-rose-600">⚠ เลขไมล์ขากลับต้อง &gt; ขาออก</div>
+        </div>
+        <div>
+          <label class="text-sm font-medium">เวลากลับ</label>
+          <div class="mt-1 px-3 py-2 bg-slate-50 rounded-lg text-sm" id="in-time">—</div>
+        </div>
+        <!-- 📦 มีของ / ไม่มีของ -->
+        <div>
+          <label class="text-sm font-medium block mb-2">📦 มีสิ่งของนำกลับเข้าหรือไม่? <span class="text-red-500">*</span></label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="setHasItems('in', true)" id="in-has-yes" class="py-3 border-2 border-slate-200 rounded-lg font-bold hover:border-amber-400 hover:bg-amber-50 transition flex items-center justify-center gap-2">
+              <span class="text-xl">📦</span>
+              <span>มีของ</span>
+            </button>
+            <button type="button" onclick="setHasItems('in', false)" id="in-has-no" class="py-3 border-2 border-slate-200 rounded-lg font-bold hover:border-emerald-400 hover:bg-emerald-50 transition flex items-center justify-center gap-2">
+              <span class="text-xl">✓</span>
+              <span>ไม่มีของ</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 📷 รูปถ่าย (แสดงเฉพาะเมื่อ "มีของ") -->
+        <div id="in-photo-section" class="hidden">
+          <label class="text-sm font-medium">📷 รูปถ่ายของที่นำเข้า <span class="text-slate-400 text-xs">(สูงสุด 10 รูป)</span></label>
+          <input type="file" id="in-photo-input" accept="image/*" capture="environment" multiple class="hidden" onchange="addPhotos('in', this.files)">
+          <div id="in-photos" class="mt-2 grid grid-cols-5 gap-2">
+            <button type="button" onclick="document.getElementById('in-photo-input').click()" class="aspect-square border-2 border-dashed border-rose-400 bg-rose-50 rounded-lg grid place-items-center text-rose-600 text-2xl cursor-pointer hover:bg-rose-100 transition">
+              <div class="text-center">
+                <div>📷</div>
+                <div class="text-[10px] font-normal mt-0.5">เพิ่มรูป</div>
+              </div>
+            </button>
+          </div>
+          <div class="text-xs text-slate-500 mt-1">บันทึก <span id="in-count">0</span>/10 รูป</div>
+        </div>
+
+        <!-- ✓ ไม่มีของ - แสดง confirmation -->
+        <div id="in-no-items-msg" class="hidden bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-sm text-emerald-800">
+          ✓ <b>ไม่มีสิ่งของนำเข้า</b> — รปภ. ได้ตรวจสอบรถยืนยันแล้วว่ารถกลับโดยไม่มีของในรถ
+        </div>
+
+        <button onclick="doCheckIn()" class="w-full py-3 bg-rose-600 text-white rounded-lg font-bold hover:bg-rose-700">✓ บันทึก Check-In + ปิดงาน</button>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <div class="mt-4 p-4 bg-amber-50 border border-amber-300 rounded-xl text-sm">
+    ⚠️ <b>ระบบบังคับ:</b> เลขไมล์ขากลับ &gt; เลขไมล์ขาออก เสมอ (เพื่อคำนวณระยะทาง) — ทุกการเปลี่ยนแปลงถูกบันทึก audit_log พร้อม timestamp และชื่อ รปภ. ผู้บันทึก
+  </div>
+
+  <!-- 📜 History View (hidden by default) -->
+  <div id="view-history" class="hidden">
+    <div class="bg-white rounded-2xl border overflow-hidden">
+      <div class="px-4 py-3 border-b bg-slate-50">
+        <div class="font-bold">📜 ประวัติ Check-In/Out</div>
+        <div class="text-xs text-slate-500">งานที่ดำเนินการเสร็จแล้ว เรียงตามเวลาล่าสุด</div>
+      </div>
+      <div id="history-list" class="p-4 space-y-2">
+        <div class="text-center text-slate-400 text-sm py-6">⏳ กำลังโหลด...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ℹ️ คำอธิบายหน้าที่ของ รปภ. -->
+  <div id="info-card" class="hidden bg-white border border-slate-200 rounded-2xl p-5 mt-4">
+    <h3 class="font-bold text-lg mb-3">📋 หน้าที่ของ รปภ.</h3>
+    <ol class="space-y-2 text-sm text-slate-700 list-decimal list-inside">
+      <li>ตรวจสอบ <b>ทะเบียนรถ</b> ที่ออก/เข้า ว่าตรงกับที่ระบบขอจัดสรรหรือไม่</li>
+      <li>ดู <b>คนขับและผู้ร่วมเดินทาง</b> ในรถ ตรงกับใบอนุญาตหรือไม่</li>
+      <li>สอบถาม <b>เลขไมล์</b> จากพนักงาน/คนขับ — กรอกตามจริงในระบบ</li>
+      <li>ระบุว่า <b>มีของ / ไม่มีของ</b> นำออก-เข้า — ถ้ามีของให้ถ่ายรูปเป็นหลักฐาน</li>
+      <li>กดบันทึก → ระบบจะอัปเดต Status + แจ้งเตือน EEG/Admin</li>
+    </ol>
+    <div class="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
+      ⚠️ <b>รปภ. ไม่มีสิทธิ์ดูข้อมูลรถ/คนขับทั้งหมด</b> — เห็นเฉพาะข้อมูลของคำขอที่ตรวจในขณะนั้น เพื่อความปลอดภัยของข้อมูล
+    </div>
+  </div>
+
+</div>  <!-- end p-6 -->
+  </div>  <!-- end flex-1 -->
+</div>  <!-- end flex layout -->
+
+<script>
+let allRequests = [];
+let allEmployees = [];
+let allVehicles = [];
+let allDrivers = [];
+let currentReq = null;
+let prevQueueSize = 0;
+let dateFilter = 'today';  // 'today' | 'tomorrow' | 'all'
+
+// 📅 Date helpers
+function getDateKey(d) {
+  if (!d) return '';
+  // d อาจเป็น "29/05/2026 09:00" หรือ "2026-05-29T..."
+  if (d.includes('/')) {
+    // DD/MM/YYYY → YYYY-MM-DD
+    const parts = d.split(' ')[0].split('/');
+    if (parts.length === 3) return `${parts[2]}-${parts[1].padStart(2,'0')}-${parts[0].padStart(2,'0')}`;
+  }
+  return d.slice(0, 10);
+}
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function tomorrowKey() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function setDateFilter(filter) {
+  dateFilter = filter;
+  // อัปเดต UI ปุ่ม
+  ['today','tomorrow','all'].forEach(f => {
+    const btn = document.getElementById(`filter-${f}`);
+    if (!btn) return;
+    if (f === filter) {
+      btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-bold border-2 border-rose-500 bg-rose-500 text-white transition';
+      btn.querySelector('span').className = 'ml-1 text-[10px] bg-white/30 px-1.5 rounded-full';
+    } else {
+      btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-bold border-2 border-slate-200 hover:border-rose-300 transition';
+      btn.querySelector('span').className = 'ml-1 text-[10px] bg-slate-100 px-1.5 rounded-full';
+    }
+  });
+  renderQueue();
+}
+
+// 🔄 โหลด session รปภ.
+function loadGuardSession() {
+  try {
+    const raw = localStorage.getItem('TBKK_SESSION');
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    if (s.type === 'security' || s.role === 'Security') {
+      const initial = (s.name || '?').replace(/^(นาย|นางสาว|นาง)/, '').charAt(0);
+      // Top bar avatar
+      document.getElementById('guard-avatar').textContent = initial;
+      document.getElementById('guard-info').textContent = `${s.name.split(' ')[0]} · รปภ.`;
+      // Sidebar info
+      const sbAv = document.getElementById('sb-guard-avatar');
+      if (sbAv) sbAv.textContent = initial;
+      const sbName = document.getElementById('sb-guard-name');
+      if (sbName) sbName.textContent = s.name;
+      const sbGate = document.getElementById('sb-guard-gate');
+      if (sbGate) sbGate.textContent = `🚪 ${s.gate || '-'} · ${s.shift || ''}`;
+      return s;
+    }
+  } catch (e) {}
+  return null;
+}
+
+// 🔀 View Switching — hide all views, show selected
+function hideAllViews() {
+  document.getElementById('sec-inbox')?.classList.add('hidden');
+  document.getElementById('active-request')?.classList.add('hidden');
+  document.getElementById('empty-state')?.classList.add('hidden');
+  document.getElementById('check-forms')?.classList.add('hidden');
+  document.getElementById('view-history')?.classList.add('hidden');
+  document.getElementById('info-card')?.classList.add('hidden');
+}
+
+function showInboxView() {
+  hideAllViews();
+  document.getElementById('sec-inbox').classList.remove('hidden');
+  if (currentReq) {
+    document.getElementById('active-request').classList.remove('hidden');
+    document.getElementById('check-forms').classList.remove('hidden');
+  } else {
+    document.getElementById('empty-state').classList.remove('hidden');
+  }
+  setPageTitle('🛡️ Check Off-site', 'ตรวจรถออกนอกสถานที่', 'บันทึกเลขไมล์ + รูปถ่าย ตอนรถออก / กลับเข้าบริษัท');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function showHistoryView() {
+  hideAllViews();
+  document.getElementById('view-history').classList.remove('hidden');
+  setPageTitle('📜 ดูประวัติ Check-In/Out', 'งานที่ดำเนินการแล้ว', 'แสดงงาน Check-Out / Check-In / ปิดงาน ทั้งหมด');
+  const list = document.getElementById('history-list');
+  list.innerHTML = '<div class="text-center text-slate-400 text-sm py-6">⏳ กำลังโหลด...</div>';
+  try {
+    // 🔄 โหลดข้อมูลรถ + คนขับให้ใหม่เสมอ (กันกรณีโหลดยังไม่เสร็จ)
+    const [requests, vehicles, drivers, employees] = await Promise.all([
+      DB.list('offsite-requests'),
+      DB.list('vehicles'),
+      DB.list('drivers'),
+      DB.list('employees')
+    ]);
+    if (vehicles?.length) allVehicles = vehicles;
+    if (drivers?.length) allDrivers = drivers;
+    if (employees?.length) allEmployees = employees;
+    const done = (requests || []).filter(r => ['CheckedOut','Done'].includes(r.status));
+    done.sort((a,b) => (b.checkin_time||b.checkout_time||'').localeCompare(a.checkin_time||a.checkout_time||''));
+    if (done.length === 0) {
+      list.innerHTML = '<div class="text-center text-slate-400 text-sm py-6">📭 ยังไม่มีประวัติ</div>';
+      return;
+    }
+    list.innerHTML = done.map(r => {
+      const requester = allEmployees.find(e => e.id === r.requester_id);
+      const reqName = requester?.name || r.requester_name || '-';
+      const vehicle = allVehicles.find(v => v.plate === r.assigned_vehicle_code || v.code === r.assigned_vehicle_code);
+      const driver = allDrivers.find(d => d.id === r.assigned_driver_id);
+      const isSelfDrive = r.assigned_driver_id === 'SELF';
+      const driverName = isSelfDrive ? '🤚 ขับเอง' : (driver?.name || r.assigned_driver_id || '-');
+
+      const statusBadge = r.status === 'Done'
+        ? '<span class="text-[10px] font-bold px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full">✓ ปิดงาน</span>'
+        : '<span class="text-[10px] font-bold px-2 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-full">🚗 ยังอยู่นอก</span>';
+      const dist = (r.checkin_mileage && r.checkout_mileage) ? (r.checkin_mileage - r.checkout_mileage) : null;
+
+      return `<div class="border border-slate-200 rounded-xl p-3 bg-white shadow-sm">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="font-bold text-slate-900 truncate">#${r.request_id}</div>
+            <div class="text-sm text-slate-600 truncate">${reqName} → ${r.destination || '-'}</div>
+            <div class="text-[11px] text-slate-400">📅 ${(r.start_datetime||'').split(' ')[0] || '-'}</div>
+          </div>
+          ${statusBadge}
+        </div>
+
+        <!-- 🚗 รถ + 👨‍✈️ คนขับ -->
+        <div class="mt-2 grid grid-cols-2 gap-2">
+          <!-- Vehicle Info -->
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-2">
+            <div class="flex items-center gap-1.5 mb-1">
+              <span>🚗</span>
+              <span class="text-[10px] font-bold text-blue-700 uppercase">รถที่ใช้</span>
+            </div>
+            <div class="font-bold text-sm font-mono">${vehicle?.plate || r.assigned_vehicle_code || '-'}</div>
+            <div class="text-[10px] text-slate-600">
+              ${vehicle?.province ? `จังหวัด <b>${vehicle.province}</b>` : ''}
+              ${vehicle?.brand ? `<br>${vehicle.brand}` : ''}
+              ${vehicle?.seats ? ` · ${vehicle.seats} ที่นั่ง` : ''}
+            </div>
+          </div>
+
+          <!-- Driver Info -->
+          <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-2">
+            <div class="flex items-center gap-1.5 mb-1">
+              <span>👨‍✈️</span>
+              <span class="text-[10px] font-bold text-indigo-700 uppercase">คนขับ</span>
+            </div>
+            <div class="font-bold text-sm">${driverName}</div>
+            <div class="text-[10px] text-slate-600">
+              ${isSelfDrive ? `${requester?.name || '-'}` : (driver?.phone ? `📱 ${driver.phone}` : '')}
+              ${!isSelfDrive && driver?.nickname ? ` · (${driver.nickname})` : ''}
+            </div>
+          </div>
+        </div>
+
+        <!-- Check-Out + Check-In timeline -->
+        <div class="mt-2 grid grid-cols-2 gap-2 text-[11px]">
+          <div class="bg-slate-50 rounded p-1.5 border border-slate-200">
+            <div class="text-blue-700 font-bold">📤 Check-Out</div>
+            <div>🕐 ${(r.checkout_time||'').slice(11,16) || '-'}</div>
+            <div>📊 ${(r.checkout_mileage||0).toLocaleString()} km</div>
+            <div class="text-slate-500">รปภ.: ${r.checkout_by || '-'}</div>
+            ${r.checkout_has_items !== undefined ? `<div class="text-[10px]">${r.checkout_has_items ? '📦 มีของ' : '✓ ไม่มีของ'}</div>` : ''}
+          </div>
+          <div class="bg-slate-50 rounded p-1.5 border border-slate-200">
+            <div class="text-rose-700 font-bold">📥 Check-In</div>
+            <div>🕐 ${(r.checkin_time||'').slice(11,16) || '— ยังไม่กลับ'}</div>
+            <div>📊 ${r.checkin_mileage ? r.checkin_mileage.toLocaleString()+' km' : '-'}</div>
+            <div class="text-slate-500">รปภ.: ${r.checkin_by || '-'}</div>
+            ${r.checkin_has_items !== undefined ? `<div class="text-[10px]">${r.checkin_has_items ? '📦 มีของ' : '✓ ไม่มีของ'}</div>` : ''}
+          </div>
+        </div>
+
+        ${dist ? `<div class="mt-2 text-center text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded py-1.5">📏 ระยะทางรวม: ${dist.toLocaleString()} km</div>` : ''}
+      </div>`;
+    }).join('');
+  } catch (e) {
+    list.innerHTML = `<div class="text-rose-500 text-sm text-center py-6">❌ โหลดไม่ได้: ${e.message}</div>`;
+  }
+}
+
+
+function setPageTitle(title, badge, subtitle) {
+  document.getElementById('top-page-title').textContent = title.replace(/^[^\w฀-๿]+/, '');
+  document.getElementById('page-h1').innerHTML = `<span class="text-3xl">${title.match(/^([^\w\s฀-๿]+)/)?.[1] || '🛡️'}</span>${title.replace(/^[^\w\s฀-๿]+/, '').trim()}<span class="text-xs font-normal text-rose-600 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-full ml-2">${badge}</span>`;
+  document.getElementById('page-subtitle').textContent = subtitle;
+}
+
+// 📡 โหลดข้อมูลจาก API
+async function loadFromAPI() {
+  try {
+    const [requests, employees, vehicles, drivers] = await Promise.all([
+      DB.list('offsite-requests'),
+      DB.list('employees'),
+      DB.list('vehicles'),
+      DB.list('drivers')
+    ]);
+    allEmployees = employees || [];
+    allVehicles = vehicles || [];
+    allDrivers = drivers || [];
+    // กรองคิว — เฉพาะที่ Assigned / CheckedOut / InProgress
+    allRequests = (requests || []).filter(r =>
+      ['Assigned','CheckedOut','InProgress','Approved'].includes(r.status)
+    );
+    renderQueue();
+
+    // 🔔 แสดง Toast ถ้ามีงานใหม่เพิ่ม
+    if (allRequests.length > prevQueueSize && prevQueueSize > 0) {
+      const newCount = allRequests.length - prevQueueSize;
+      showNotifToast(`📥 มีงานใหม่ ${newCount} รายการ! กรุณาตรวจสอบ`);
+    }
+    prevQueueSize = allRequests.length;
+  } catch (e) {
+    console.error('Load failed:', e);
+    document.getElementById('queue-list').innerHTML = `<div class="text-rose-500 text-sm text-center py-4">❌ โหลด API ไม่ได้: ${e.message}</div>`;
+  }
+}
+
+// 🎨 Render Queue (notification-style + date filter)
+function renderQueue() {
+  // นับงานแต่ละวัน
+  const tKey = todayKey();
+  const tomKey = tomorrowKey();
+  const cntToday = allRequests.filter(r => getDateKey(r.start_datetime) === tKey).length;
+  const cntTomorrow = allRequests.filter(r => getDateKey(r.start_datetime) === tomKey).length;
+  const cntAll = allRequests.length;
+  const cntTodayEl = document.getElementById('cnt-today');
+  const cntTomorrowEl = document.getElementById('cnt-tomorrow');
+  const cntAllEl = document.getElementById('cnt-all');
+  if (cntTodayEl) cntTodayEl.textContent = cntToday;
+  if (cntTomorrowEl) cntTomorrowEl.textContent = cntTomorrow;
+  if (cntAllEl) cntAllEl.textContent = cntAll;
+
+  // กรองตามวันที่
+  let filtered = allRequests;
+  if (dateFilter === 'today') filtered = allRequests.filter(r => getDateKey(r.start_datetime) === tKey);
+  else if (dateFilter === 'tomorrow') filtered = allRequests.filter(r => getDateKey(r.start_datetime) === tomKey);
+
+  document.getElementById('queue-count').textContent = `(${filtered.length})`;
+  const bellBadge = document.getElementById('bell-badge');
+  const inboxBellDot = document.getElementById('inbox-bell-dot');
+
+  // กรองเฉพาะที่รอ Check-Out หรือ Check-In
+  const waiting = allRequests.filter(r => ['Assigned','CheckedOut'].includes(r.status));
+  // Sidebar badge
+  const sbBadge = document.getElementById('sb-badge');
+  if (waiting.length > 0) {
+    bellBadge.textContent = waiting.length;
+    bellBadge.classList.remove('hidden');
+    bellBadge.classList.add('pulse-dot');
+    inboxBellDot.classList.remove('hidden');
+    if (sbBadge) { sbBadge.textContent = waiting.length; sbBadge.classList.remove('hidden'); }
+    document.getElementById('bell-icon').classList.add('bell-ring');
+  } else {
+    bellBadge.classList.add('hidden');
+    inboxBellDot.classList.add('hidden');
+    if (sbBadge) sbBadge.classList.add('hidden');
+    document.getElementById('bell-icon').classList.remove('bell-ring');
+  }
+
+  if (filtered.length === 0) {
+    const msg = dateFilter === 'today' ? '📭 ไม่มีงานวันนี้' :
+                dateFilter === 'tomorrow' ? '📭 ไม่มีงานพรุ่งนี้' : '📭 ไม่มีงานในคิว';
+    document.getElementById('queue-list').innerHTML = `<div class="text-sm text-slate-400 text-center py-6">${msg}</div>`;
+    return;
+  }
+
+  document.getElementById('queue-list').innerHTML = filtered.map(r => {
+    const isActive = currentReq?.request_id === r.request_id;
+    const requester = allEmployees.find(e => e.id === r.requester_id);
+    const reqName = requester?.name?.replace(/^(นาย|นางสาว|นาง)/, '') || r.requester_name || '-';
+    let statusBadge, statusColor;
+    switch (r.status) {
+      case 'Assigned':
+        statusBadge = '⏳ รอ Check-Out'; statusColor = 'bg-orange-50 text-orange-700 border-orange-200'; break;
+      case 'CheckedOut':
+        statusBadge = '🚗 กำลังเดินทาง'; statusColor = 'bg-indigo-50 text-indigo-700 border-indigo-200'; break;
+      case 'Approved':
+        statusBadge = '⏳ รอจัดสรร'; statusColor = 'bg-slate-50 text-slate-700 border-slate-200'; break;
+      default:
+        statusBadge = r.status; statusColor = 'bg-slate-50 text-slate-700 border-slate-200';
+    }
+    const cardCls = isActive
+      ? 'border-2 border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-100'
+      : 'border border-slate-200 hover:border-rose-300 hover:bg-slate-50';
+    return `<button onclick="selectReq('${r.request_id}')" class="w-full text-left ${cardCls} rounded-xl p-3 transition relative">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div class="font-bold text-slate-900 truncate">#${r.request_id}</div>
+          <div class="text-sm text-slate-600 truncate">${reqName} → ${r.destination || '-'}</div>
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <span class="text-[10px] font-bold px-2 py-0.5 ${statusColor} border rounded-full">${statusBadge}</span>
+          ${['Assigned','CheckedOut'].includes(r.status) ? '<span class="w-2 h-2 bg-rose-500 rounded-full pulse-dot"></span>' : ''}
+        </div>
+      </div>
+      <div class="mt-2 flex items-center gap-2 text-[11px] text-slate-500 flex-wrap">
+        <span class="font-bold text-rose-600">📅 ${(r.start_datetime||'').split(' ')[0] || '-'}</span>
+        <span>·</span>
+        <span>🕐 ${(r.start_datetime||'').split(' ')[1] || '-'}</span>
+        <span>·</span>
+        <span>🚗 ${r.assigned_vehicle_code || '-'}</span>
+        <span>·</span>
+        <span>👨‍✈️ ${r.assigned_driver_id || '-'}</span>
+        <span>·</span>
+        <span>👥 ${(r.passengers||[]).length} คน</span>
+      </div>
+    </button>`;
+  }).join('');
+}
+
+// 🎯 เลือกงาน
+function selectReq(id) {
+  const r = allRequests.find(x => x.request_id === id);
+  if (!r) return;
+  currentReq = r;
+  // อัปเดต Active Request card
+  const requester = allEmployees.find(e => e.id === r.requester_id);
+  const driver = allDrivers.find(d => d.id === r.assigned_driver_id);
+  const vehicle = allVehicles.find(v => v.plate === r.assigned_vehicle_code || v.code === r.assigned_vehicle_code);
+
+  document.getElementById('active-request').classList.remove('hidden');
+  document.getElementById('empty-state').classList.add('hidden');
+  document.getElementById('check-forms').classList.remove('hidden');
+
+  // 🎯 แสดง Check-Out หรือ Check-In ตามสถานะคำขอ
+  const checkoutCard = document.getElementById('checkout-card');
+  const checkinCard = document.getElementById('checkin-card');
+  const step1 = document.getElementById('step-1');
+  const step2 = document.getElementById('step-2');
+  const step1Num = document.getElementById('step-1-num');
+  const step2Num = document.getElementById('step-2-num');
+  const step1Status = document.getElementById('step-1-status');
+  const step2Status = document.getElementById('step-2-status');
+
+  if (r.status === 'CheckedOut') {
+    // 🚗 รถออกไปแล้ว → แสดงเฉพาะ Check-In
+    checkoutCard.classList.add('hidden');
+    checkinCard.classList.remove('hidden');
+    // Step 1 = เสร็จแล้ว
+    step1.className = 'flex-1 flex items-center gap-2 p-2 rounded-lg border-2 border-emerald-400 bg-emerald-50';
+    step1Num.className = 'w-7 h-7 rounded-full grid place-items-center font-bold text-sm bg-emerald-500 text-white';
+    step1Num.textContent = '✓';
+    step1Status.textContent = `เสร็จแล้ว · ${(r.checkout_time||'').slice(11,16)}`;
+    // Step 2 = กำลังทำ
+    step2.className = 'flex-1 flex items-center gap-2 p-2 rounded-lg border-2 border-rose-400 bg-rose-50 ring-2 ring-rose-200';
+    step2Num.className = 'w-7 h-7 rounded-full grid place-items-center font-bold text-sm bg-rose-500 text-white';
+    step2Num.textContent = '2';
+    step2Status.textContent = '👈 กำลังดำเนินการ';
+  } else {
+    // 📤 ยังไม่ออก → แสดงเฉพาะ Check-Out
+    checkoutCard.classList.remove('hidden');
+    checkinCard.classList.add('hidden');
+    // Step 1 = กำลังทำ
+    step1.className = 'flex-1 flex items-center gap-2 p-2 rounded-lg border-2 border-blue-400 bg-blue-50 ring-2 ring-blue-200';
+    step1Num.className = 'w-7 h-7 rounded-full grid place-items-center font-bold text-sm bg-blue-500 text-white';
+    step1Num.textContent = '1';
+    step1Status.textContent = '👈 กำลังดำเนินการ';
+    // Step 2 = รอ
+    step2.className = 'flex-1 flex items-center gap-2 p-2 rounded-lg border-2 border-slate-200 bg-slate-50 opacity-60';
+    step2Num.className = 'w-7 h-7 rounded-full grid place-items-center font-bold text-sm bg-slate-300 text-slate-600';
+    step2Num.textContent = '2';
+    step2Status.textContent = 'รอรถกลับ';
+  }
+
+  document.getElementById('ar-title').textContent = `#${r.request_id} · ${requester?.name || r.requester_name || '-'} (${r.dept || '-'})`;
+  document.getElementById('ar-dest').textContent = `📍 ${r.destination || '-'}`;
+
+  // ทะเบียนรถ (เน้นใหญ่)
+  document.getElementById('ar-plate-big').textContent = vehicle?.plate || r.assigned_vehicle_code || '-';
+  document.getElementById('ar-vehicle-detail').innerHTML = `${vehicle?.province ? `จังหวัด <b>${vehicle.province}</b> · ` : ''}${vehicle?.brand || ''} ${vehicle?.seats ? `· ${vehicle.seats} ที่นั่ง` : ''} ${vehicle?.color ? `· สี ${vehicle.color}` : ''}`;
+
+  // คนขับ (เน้นใหญ่)
+  const isSelfDrive = r.assigned_driver_id === 'SELF';
+  document.getElementById('ar-driver-name').textContent = isSelfDrive
+    ? '🤚 ขับเอง'
+    : (driver?.name || r.assigned_driver_id || '-');
+  document.getElementById('ar-driver-detail').innerHTML = isSelfDrive
+    ? `${requester?.name || '-'} (พนักงานขับเอง)`
+    : `${driver?.nickname ? `(${driver.nickname}) · ` : ''}📱 ${driver?.phone || '-'}`;
+
+  document.getElementById('ar-passengers').textContent = `ผู้ร่วม: ${(r.passengers||[]).length} คน`;
+
+  // 📝 เลขไมล์: รปภ. ต้องกรอกเอง (สอบถามจากพนักงาน/ดูหน้าปัด)
+  // ถ้า Check-Out ไปแล้วและรอ Check-In → แสดงค่าเดิม (read-only feel)
+  // ถ้ายังไม่ Check-Out → ปล่อยว่าง ให้ รปภ. กรอกใหม่
+  if (r.status === 'CheckedOut' && r.checkout_mileage) {
+    document.getElementById('out-mile').value = r.checkout_mileage;
+    document.getElementById('out-mile').readOnly = true;
+    document.getElementById('out-mile').classList.add('bg-slate-100', 'text-slate-500');
+  } else {
+    document.getElementById('out-mile').value = '';
+    document.getElementById('out-mile').readOnly = false;
+    document.getElementById('out-mile').classList.remove('bg-slate-100', 'text-slate-500');
+  }
+  // ขากลับ — เริ่มว่างเสมอ
+  document.getElementById('in-mile').value = '';
+  document.getElementById('diff').textContent = '+0 km';
+  document.getElementById('diff').className = 'text-sm font-bold text-slate-500 whitespace-nowrap';
+
+  // Reset รูปถ่ายเมื่อเลือกงานใหม่
+  photos.out = r.checkout_photos || [];
+  photos.in = r.checkin_photos || [];
+  renderPhotos('out');
+  renderPhotos('in');
+
+  // Reset "มีของ/ไม่มีของ" state
+  hasItems.out = r.checkout_has_items ?? null;
+  hasItems.in = r.checkin_has_items ?? null;
+  // ถ้ามีค่าจาก API → apply state, ไม่งั้นรีเซ็ต buttons
+  ['out','in'].forEach(t => {
+    if (hasItems[t] !== null) setHasItems(t, hasItems[t]);
+    else {
+      // รีเซ็ตปุ่มเป็น neutral
+      document.getElementById(`${t}-has-yes`).className = 'py-3 border-2 border-slate-200 rounded-lg font-bold hover:border-amber-400 hover:bg-amber-50 transition flex items-center justify-center gap-2';
+      document.getElementById(`${t}-has-no`).className = 'py-3 border-2 border-slate-200 rounded-lg font-bold hover:border-emerald-400 hover:bg-emerald-50 transition flex items-center justify-center gap-2';
+      document.getElementById(`${t}-photo-section`).classList.add('hidden');
+      document.getElementById(`${t}-no-items-msg`).classList.add('hidden');
+    }
+  });
+
+  // เวลา
+  const now = new Date();
+  document.getElementById('out-time').innerHTML = r.checkout_time
+    ? `<b>${r.checkout_time}</b>`
+    : `${now.toLocaleDateString('th-TH')} · <b>${now.toTimeString().slice(0,5)} น.</b>`;
+  document.getElementById('in-time').innerHTML = `${now.toLocaleDateString('th-TH')} · <b>${now.toTimeString().slice(0,5)} น.</b>`;
+
+  renderQueue();
+  window.scrollTo({ top: 200, behavior: 'smooth' });
+}
+
+// 🔔 Notification Toast
+function showNotifToast(msg) {
+  document.getElementById('notif-toast-body').innerHTML = `<div class="text-sm text-slate-700">${msg}</div>`;
+  document.getElementById('notif-toast').classList.remove('hidden');
+  setTimeout(closeNotifToast, 8000);
+}
+function closeNotifToast() {
+  document.getElementById('notif-toast').classList.add('hidden');
+}
+function scrollToInbox() {
+  document.getElementById('sec-inbox').scrollIntoView({ behavior: 'smooth' });
+}
+
+// 📦 มีของ/ไม่มีของ State
+let hasItems = { out: null, in: null };  // null = ยังไม่ได้เลือก
+
+function setHasItems(type, value) {
+  hasItems[type] = value;
+  const yesBtn = document.getElementById(`${type}-has-yes`);
+  const noBtn = document.getElementById(`${type}-has-no`);
+  const photoSection = document.getElementById(`${type}-photo-section`);
+  const noItemsMsg = document.getElementById(`${type}-no-items-msg`);
+
+  if (value === true) {
+    // มีของ → ไฮไลท์ปุ่ม "มีของ" + แสดงช่องรูป
+    yesBtn.className = 'py-3 border-2 border-amber-500 bg-amber-100 text-amber-900 rounded-lg font-bold flex items-center justify-center gap-2 ring-2 ring-amber-200';
+    noBtn.className = 'py-3 border-2 border-slate-200 rounded-lg font-bold hover:border-emerald-400 hover:bg-emerald-50 transition flex items-center justify-center gap-2';
+    photoSection.classList.remove('hidden');
+    noItemsMsg.classList.add('hidden');
+  } else {
+    // ไม่มีของ → ไฮไลท์ปุ่ม "ไม่มีของ" + ซ่อนช่องรูป + แสดง confirmation
+    noBtn.className = 'py-3 border-2 border-emerald-500 bg-emerald-100 text-emerald-900 rounded-lg font-bold flex items-center justify-center gap-2 ring-2 ring-emerald-200';
+    yesBtn.className = 'py-3 border-2 border-slate-200 rounded-lg font-bold hover:border-amber-400 hover:bg-amber-50 transition flex items-center justify-center gap-2';
+    photoSection.classList.add('hidden');
+    noItemsMsg.classList.remove('hidden');
+    // ล้างรูปทิ้งถ้าเปลี่ยนเป็น "ไม่มีของ"
+    photos[type] = [];
+    renderPhotos(type);
+  }
+}
+
+// 📷 Photo Management — เก็บรูปแบบ base64 ใน memory
+let photos = { out: [], in: [] };
+
+function addPhotos(type, files) {
+  const arr = Array.from(files);
+  if (photos[type].length + arr.length > 10) {
+    alert(`⚠ ใส่ได้สูงสุด 10 รูป (ปัจจุบัน ${photos[type].length} รูป)`);
+    return;
+  }
+  let processed = 0;
+  arr.forEach(file => {
+    if (!file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      // ย่อรูปเพื่อประหยัด memory
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxSize = 600;
+        let { width, height } = img;
+        if (width > height && width > maxSize) { height = (height * maxSize) / width; width = maxSize; }
+        else if (height > maxSize) { width = (width * maxSize) / height; height = maxSize; }
+        canvas.width = width; canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+        photos[type].push({
+          dataUrl,
+          name: file.name,
+          timestamp: new Date().toISOString()
+        });
+        processed++;
+        if (processed === arr.length) renderPhotos(type);
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  // Reset input เพื่อให้อัปโหลดรูปเดิมได้อีก
+  document.getElementById(`${type}-photo-input`).value = '';
+}
+
+function removePhoto(type, idx) {
+  if (!confirm('ลบรูปนี้?')) return;
+  photos[type].splice(idx, 1);
+  renderPhotos(type);
+}
+
+function viewPhoto(type, idx) {
+  const photo = photos[type][idx];
+  if (!photo) return;
+  // เปิด modal ดูรูปขนาดใหญ่
+  const modal = document.createElement('div');
+  modal.className = 'fixed inset-0 bg-black/80 z-[200] grid place-items-center p-4 cursor-pointer';
+  modal.onclick = () => modal.remove();
+  modal.innerHTML = `
+    <div class="relative max-w-3xl max-h-[90vh]">
+      <img src="${photo.dataUrl}" class="rounded-lg max-w-full max-h-[90vh] object-contain">
+      <div class="absolute top-2 right-2 flex gap-2">
+        <button onclick="event.stopPropagation();removePhoto('${type}',${idx});this.closest('.fixed').remove();" class="w-9 h-9 bg-rose-500 hover:bg-rose-600 text-white rounded-full grid place-items-center text-sm font-bold">🗑️</button>
+        <button class="w-9 h-9 bg-white/90 hover:bg-white text-slate-700 rounded-full grid place-items-center text-lg font-bold">✕</button>
+      </div>
+      <div class="absolute bottom-2 left-2 right-2 bg-black/60 text-white text-xs px-3 py-1.5 rounded">
+        📷 ${photo.name} · ${new Date(photo.timestamp).toLocaleString('th-TH')}
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+}
+
+function renderPhotos(type) {
+  const container = document.getElementById(`${type}-photos`);
+  const color = type === 'out' ? 'blue' : 'rose';
+  const inputId = `${type}-photo-input`;
+  let html = photos[type].map((p, i) => `
+    <div class="relative group aspect-square">
+      <img src="${p.dataUrl}" onclick="viewPhoto('${type}',${i})" class="w-full h-full object-cover rounded-lg cursor-pointer border-2 border-${color}-300">
+      <button onclick="removePhoto('${type}',${i})" class="absolute -top-1 -right-1 w-5 h-5 bg-rose-500 text-white text-xs rounded-full opacity-0 group-hover:opacity-100 transition hover:bg-rose-600 grid place-items-center">✕</button>
+      <div class="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-[9px] px-1 py-0.5 rounded-b-lg text-center">${i+1}</div>
+    </div>
+  `).join('');
+  // เพิ่มปุ่ม + ถ้ายังไม่ครบ 10
+  if (photos[type].length < 10) {
+    html += `<button type="button" onclick="document.getElementById('${inputId}').click()" class="aspect-square border-2 border-dashed border-${color}-400 bg-${color}-50 rounded-lg grid place-items-center text-${color}-600 text-2xl cursor-pointer hover:bg-${color}-100 transition">
+      <div class="text-center">
+        <div>📷</div>
+        <div class="text-[10px] font-normal mt-0.5">เพิ่มรูป</div>
+      </div>
+    </button>`;
+  }
+  container.innerHTML = html;
+  document.getElementById(`${type}-count`).textContent = photos[type].length;
+}
+
+// 📏 Mile difference auto-calc
+function setupMileDiff() {
+  const inMile = document.getElementById('in-mile');
+  const diff = document.getElementById('diff');
+  const err = document.getElementById('mile-error');
+  inMile.addEventListener('input', () => {
+    const v = parseInt(inMile.value);
+    const out = parseInt(document.getElementById('out-mile').value);
+    if (!v) { diff.textContent = '+0 km'; err.classList.add('hidden'); return; }
+    const d = v - out;
+    if (d <= 0) { diff.textContent = '⚠ ผิด'; diff.className='text-sm font-bold text-rose-600'; err.classList.remove('hidden'); }
+    else { diff.textContent = `+${d.toLocaleString()} km`; diff.className='text-sm font-bold text-emerald-600'; err.classList.add('hidden'); }
+  });
+}
+
+// ✓ Check-Out
+async function doCheckOut() {
+  if (!currentReq) { alert('⚠ กรุณาเลือกงานก่อน'); return; }
+  const mile = parseInt(document.getElementById('out-mile').value);
+  if (!mile || mile < 0) { alert('⚠ กรุณากรอกเลขไมล์ขาออก'); return; }
+  if (hasItems.out === null) { alert('⚠ กรุณาเลือก "มีของ" หรือ "ไม่มีของ"'); return; }
+  if (hasItems.out === true && photos.out.length === 0) {
+    alert('⚠ มีของแต่ยังไม่ได้ถ่ายรูป — กรุณาถ่ายรูปอย่างน้อย 1 ใบ');
+    return;
+  }
+  const itemsText = hasItems.out ? `มีของ (${photos.out.length} รูป)` : 'ไม่มีของ';
+  if (!confirm(`ยืนยัน Check-Out คำขอ ${currentReq.request_id}?\nเลขไมล์: ${mile.toLocaleString()} km\nสภาพ: ${itemsText}`)) return;
+  try {
+    const now = new Date();
+    await DB.update('offsite-requests', currentReq.request_id, {
+      ...currentReq,
+      status: 'CheckedOut',
+      checkout_mileage: mile,
+      checkout_time: now.toISOString(),
+      checkout_by: loadGuardSession()?.id || 'SEC001',
+      checkout_has_items: hasItems.out,
+      checkout_photos: hasItems.out ? photos.out : []
+    });
+    await DB.add('audit-logs', {
+      timestamp: now.toISOString(),
+      action: 'security_checkout',
+      actor: loadGuardSession()?.id || 'SEC001',
+      entity_id: currentReq.request_id,
+      details: `Mileage: ${mile}, Photos: ${photos.out.length}`
+    });
+    alert(`✓ Check-Out สำเร็จ!\n\nคำขอ: ${currentReq.request_id}\nเลขไมล์: ${mile.toLocaleString()} km\nรูปถ่าย: ${photos.out.length} รูป\nเวลา: ${now.toLocaleTimeString('th-TH').slice(0,5)} น.\n\n📡 ระบบเปลี่ยนสถานะเป็น "กำลังเดินทาง"\nรอรถกลับเพื่อ Check-In`);
+    // ✅ Check-Out เสร็จ → กลับไป Inbox (จะรอ รปภ. กะถัดไป Check-In)
+    currentReq = null;
+    document.getElementById('active-request').classList.add('hidden');
+    document.getElementById('check-forms').classList.add('hidden');
+    document.getElementById('empty-state').classList.remove('hidden');
+    await loadFromAPI();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (e) {
+    alert('❌ Error: ' + e.message);
+  }
+}
+
+// ✓ Check-In
+async function doCheckIn() {
+  if (!currentReq) { alert('⚠ กรุณาเลือกงานก่อน'); return; }
+  if (currentReq.status !== 'CheckedOut') {
+    alert('⚠ ต้อง Check-Out ก่อน Check-In');
+    return;
+  }
+  const inMile = parseInt(document.getElementById('in-mile').value);
+  const outMile = parseInt(currentReq.checkout_mileage || document.getElementById('out-mile').value);
+  if (!inMile || inMile <= outMile) {
+    alert(`⚠ เลขไมล์ขากลับต้อง > ${outMile.toLocaleString()} km`);
+    return;
+  }
+  if (hasItems.in === null) { alert('⚠ กรุณาเลือก "มีของ" หรือ "ไม่มีของ"'); return; }
+  if (hasItems.in === true && photos.in.length === 0) {
+    alert('⚠ มีของแต่ยังไม่ได้ถ่ายรูป — กรุณาถ่ายรูปอย่างน้อย 1 ใบ');
+    return;
+  }
+  const distance = inMile - outMile;
+  const itemsText = hasItems.in ? `มีของ (${photos.in.length} รูป)` : 'ไม่มีของ';
+  if (!confirm(`ยืนยัน Check-In + ปิดงาน ${currentReq.request_id}?\nเลขไมล์: ${inMile.toLocaleString()} km\nระยะทาง: ${distance.toLocaleString()} km\nสภาพ: ${itemsText}`)) return;
+  try {
+    const now = new Date();
+    await DB.update('offsite-requests', currentReq.request_id, {
+      ...currentReq,
+      status: 'Done',
+      checkin_mileage: inMile,
+      checkin_time: now.toISOString(),
+      checkin_by: loadGuardSession()?.id || 'SEC001',
+      checkin_has_items: hasItems.in,
+      checkin_photos: hasItems.in ? photos.in : [],
+      total_distance: distance
+    });
+    await DB.add('audit-logs', {
+      timestamp: now.toISOString(),
+      action: 'security_checkin_done',
+      actor: loadGuardSession()?.id || 'SEC001',
+      entity_id: currentReq.request_id,
+      details: `Distance: ${distance} km, Photos: ${photos.in.length}`
+    });
+    alert(`✓ Check-In สำเร็จ + ปิดงาน!\n\nคำขอ: ${currentReq.request_id}\nเลขไมล์: ${inMile.toLocaleString()} km\nระยะทาง: ${distance.toLocaleString()} km\nรูปถ่าย: ${photos.in.length} รูป\nเวลา: ${now.toLocaleTimeString('th-TH').slice(0,5)} น.`);
+    currentReq = null;
+    document.getElementById('active-request').classList.add('hidden');
+    document.getElementById('check-forms').classList.add('hidden');
+    document.getElementById('empty-state').classList.remove('hidden');
+    await loadFromAPI();
+  } catch (e) {
+    alert('❌ Error: ' + e.message);
+  }
+}
+
+// 🚀 Init
+loadGuardSession();
+loadFromAPI();
+setupMileDiff();
+// 🔄 Auto-refresh every 15 seconds (เช็คงานใหม่)
+setInterval(loadFromAPI, 15000);
+</script>
+
+</body>
+</html>

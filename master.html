@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Master Data | Admin</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="db.js"></script>
+<style>
+  body{font-family:'Sarabun',sans-serif;background:#f7f8fb}
+  .tab-active{background:#1e293b;color:white}
+  .toast{animation:slideIn .3s ease}
+  @keyframes slideIn{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
+  .modal-bg{background:rgba(0,0,0,0.5)}
+  details>summary{cursor:pointer;list-style:none}
+  details>summary::-webkit-details-marker{display:none}
+  .type-pill{background:white;transition:all .2s}
+  .type-pill.active{background:#1e293b;color:white;border-color:#1e293b}
+  .type-pill.active div{color:white !important}
+</style>
+</head>
+<body class="text-slate-800">
+
+<div id="toast-container" class="fixed top-4 right-4 z-[100] space-y-2"></div>
+
+<!-- 📐 Layout: Sidebar + Main -->
+<div class="flex min-h-screen">
+
+  <!-- 🎨 SIDEBAR -->
+  <aside class="w-64 bg-gradient-to-b from-slate-900 to-slate-800 text-white flex flex-col fixed left-0 top-0 h-screen overflow-y-auto z-40">
+    <!-- Brand -->
+    <div class="px-5 py-4 border-b border-slate-700">
+      <div class="flex items-center gap-2">
+        <div class="text-2xl">🚗</div>
+        <div>
+          <div class="font-bold text-base leading-tight">VEHICLE SYSTEM</div>
+          <div class="text-[10px] text-slate-400">EEG / Admin Console</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- User Info -->
+    <div class="px-5 py-4 border-b border-slate-700 bg-slate-800/50">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-pink-500 to-purple-500 text-white grid place-items-center font-bold text-base">ก</div>
+        <div class="flex-1 min-w-0">
+          <div class="font-bold text-sm truncate">นางสาวกัญญา ดวงดี</div>
+          <div class="text-[10px] text-pink-300">👑 Super Admin</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Menu -->
+    <nav class="flex-1 px-3 py-4 space-y-1">
+      <div class="text-[10px] text-slate-400 uppercase font-bold px-3 mb-1">เมนูหลัก</div>
+      <a href="eeg.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm">
+        <span class="text-lg">🎯</span>
+        <span>Match Panel</span>
+      </a>
+      <a href="dashboard.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm">
+        <span class="text-lg">📊</span>
+        <span>Dashboard</span>
+      </a>
+
+      <div class="text-[10px] text-slate-400 uppercase font-bold px-3 mt-4 mb-1">จัดการข้อมูล</div>
+      <button onclick="switchTab('admin')" data-admin-only class="admin-only-menu sb-tab w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm" data-sb-tab="admin">
+        <span class="text-lg">👨‍💼</span>
+        <span>ผู้ดูแลระบบ</span>
+      </button>
+      <button onclick="switchTab('dept')" data-admin-only class="admin-only-menu sb-tab w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm" data-sb-tab="dept">
+        <span class="text-lg">🏢</span>
+        <span>ข้อมูลแผนก</span>
+      </button>
+      <button onclick="switchTab('supervisor')" data-admin-only class="admin-only-menu sb-tab w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm" data-sb-tab="supervisor">
+        <span class="text-lg">👔</span>
+        <span>หัวหน้างาน</span>
+      </button>
+      <button onclick="switchTab('driver')" class="sb-tab w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm" data-sb-tab="driver">
+        <span class="text-lg">👨‍✈️</span>
+        <span>คนขับ</span>
+      </button>
+      <button onclick="switchTab('employee')" data-admin-only class="admin-only-menu sb-tab w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm" data-sb-tab="employee">
+        <span class="text-lg">👥</span>
+        <span>ข้อมูลพนักงาน</span>
+      </button>
+      <button onclick="switchTab('vehicle')" class="sb-tab w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm" data-sb-tab="vehicle">
+        <span class="text-lg">🚗</span>
+        <span>ข้อมูลรถ</span>
+      </button>
+      <button onclick="switchTab('vehicle-type')" data-admin-only class="admin-only-menu sb-tab w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm" data-sb-tab="vehicle-type">
+        <span class="text-lg">🚙</span>
+        <span>ประเภทรถ</span>
+      </button>
+      <button onclick="switchTab('trip-type')" data-admin-only class="admin-only-menu sb-tab w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm" data-sb-tab="trip-type">
+        <span class="text-lg">🎯</span>
+        <span>ประเภทกิจ</span>
+      </button>
+      <button onclick="switchTab('security')" data-admin-only class="admin-only-menu sb-tab w-full text-left flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm" data-sb-tab="security">
+        <span class="text-lg">🛡️</span>
+        <span>เจ้าหน้าที่ รปภ.</span>
+      </button>
+
+      <div data-admin-only class="admin-only-menu">
+        <div class="text-[10px] text-slate-400 uppercase font-bold px-3 mt-4 mb-1">ระบบ <span class="text-rose-300">(Admin)</span></div>
+        <a href="logs.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm">
+          <span class="text-lg">📋</span>
+          <span>System Logs</span>
+        </a>
+        <a href="overview.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm">
+          <span class="text-lg">📑</span>
+          <span>Overview</span>
+        </a>
+        <a href="architecture.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm">
+          <span class="text-lg">🏗️</span>
+          <span>Architecture</span>
+        </a>
+        <a href="data-flow.html" class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-700/50 transition text-sm">
+          <span class="text-lg">🔄</span>
+          <span>Data Flow</span>
+        </a>
+      </div>
+    </nav>
+
+    <!-- Logout -->
+    <div class="px-3 py-4 border-t border-slate-700">
+      <a href="index.html" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 transition text-sm font-bold">
+        <span class="text-lg">🚪</span>
+        <span>ออกจากระบบ</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- 📄 MAIN CONTENT -->
+  <div class="flex-1 ml-64">
+    <!-- Top Bar -->
+    <header class="bg-white border-b px-6 py-3 flex items-center justify-between sticky top-0 z-30">
+      <div>
+        <div class="text-xs text-slate-500">🗂️ Master Data</div>
+        <div class="font-bold text-lg" id="page-title">จัดการข้อมูลพื้นฐาน</div>
+      </div>
+      <div class="flex items-center gap-2 text-sm">
+        <a href="dashboard.html" class="text-xs text-white bg-indigo-600 px-3 py-1.5 rounded-lg hover:bg-indigo-500 font-bold">📊 Dashboard</a>
+        <a href="eeg.html" class="text-xs text-white bg-purple-600 px-3 py-1.5 rounded-lg hover:bg-purple-500 font-bold">🎯 Match Panel</a>
+      </div>
+    </header>
+
+    <!-- DEMO Banner -->
+    <div class="bg-yellow-100 border-b border-yellow-300 px-6 py-2 text-xs text-yellow-900 text-center"><b>⚠️ DEMO MODE</b> — ข้อมูลทุกอย่างเป็นข้อมูลสมมุติเพื่อสาธิตเท่านั้น ไม่ใช่ข้อมูลจริง</div>
+
+<div class="p-6">
+  <h1 class="text-2xl font-bold mb-1">🗂️ จัดการข้อมูลพื้นฐานของระบบ</h1>
+  <p class="text-slate-500 mb-4">ข้อมูลหลักที่ใช้ทั้งระบบ Vehicle System และ Off-site Request System</p>
+
+  <!-- Tabs (kept for compat - hidden visually, used by JS) -->
+  <div class="bg-white rounded-2xl border p-2 mb-4 hidden flex-wrap gap-1 overflow-x-auto">
+    <button data-tab="admin" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg hover:bg-slate-100 tab-active">👨‍💼 ผู้ดูแลระบบ</button>
+    <button data-tab="dept" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg hover:bg-slate-100">🏢 แผนก</button>
+    <button data-tab="supervisor" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg hover:bg-slate-100">👔 หัวหน้างาน</button>
+    <button data-tab="driver" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg hover:bg-slate-100">👨‍✈️ คนขับ</button>
+    <button data-tab="vehicle-type" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg hover:bg-slate-100">🚙 ประเภทรถ</button>
+    <button data-tab="vehicle" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg hover:bg-slate-100">🚗 รถยนต์</button>
+    <button data-tab="trip-type" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg hover:bg-slate-100">🎯 ประเภทกิจ</button>
+    <button data-tab="employee" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg hover:bg-slate-100">👥 พนักงาน</button>
+    <button data-tab="security" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg hover:bg-slate-100">🛡️ รปภ.</button>
+  </div>
+
+  <!-- =========== TAB: ผู้ดูแลระบบ =========== -->
+  <section data-page="admin" class="page">
+    <div class="bg-white rounded-2xl border p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-xl font-bold">👨‍💼 ผู้ดูแลระบบ (Admin Users)</h2>
+          <p class="text-sm text-slate-500">บัญชีที่มีสิทธิ์เข้าถึงข้อมูลพื้นฐานและ Match Panel</p>
+        </div>
+        <button onclick="openModal('admin')" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-800">+ เพิ่มผู้ดูแล</button>
+      </div>
+      <table class="w-full text-sm">
+        <thead class="text-left text-xs text-slate-500 border-b">
+          <tr><th class="py-2">รหัส</th><th>ชื่อ-นามสกุล</th><th>อีเมล</th><th>แผนก</th><th>สิทธิ์</th><th>สถานะ</th><th class="text-right">จัดการ</th></tr>
+        </thead>
+        <tbody id="admin-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- =========== TAB: แผนก =========== -->
+  <section data-page="dept" class="page hidden">
+    <div class="bg-white rounded-2xl border p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-xl font-bold">🏢 แผนก (Departments)</h2>
+          <p class="text-sm text-slate-500">รหัสแผนกถูกสร้างอัตโนมัติเมื่อเพิ่มใหม่ <span class="text-emerald-600 font-medium">(Auto-generated)</span></p>
+        </div>
+        <button onclick="openModal('dept')" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-800">+ เพิ่มแผนก</button>
+      </div>
+      <table class="w-full text-sm">
+        <thead class="text-left text-xs text-slate-500 border-b">
+          <tr><th class="py-2">รหัสแผนก</th><th>ชื่อแผนก (ไทย)</th><th>Department (EN)</th><th>หัวหน้าแผนก</th><th>จำนวนพนักงาน</th><th class="text-right">จัดการ</th></tr>
+        </thead>
+        <tbody id="dept-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- =========== TAB: หัวหน้างาน =========== -->
+  <section data-page="supervisor" class="page hidden">
+    <div class="bg-white rounded-2xl border p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-xl font-bold">👔 หัวหน้างาน (Supervisors / Approvers)</h2>
+          <p class="text-sm text-slate-500">ผู้มีสิทธิ์อนุมัติคำขอผ่าน Magic Link — กำหนดได้ลำดับ 1 และ 2 ต่อแผนก</p>
+        </div>
+        <button onclick="openModal('supervisor')" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-800">+ เพิ่มหัวหน้า</button>
+      </div>
+      <table class="w-full text-sm">
+        <thead class="text-left text-xs text-slate-500 border-b">
+          <tr><th class="py-2">รหัส</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>แผนก</th><th>ลำดับ</th><th>อีเมล</th><th class="text-right">จัดการ</th></tr>
+        </thead>
+        <tbody id="supervisor-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- =========== TAB: คนขับ =========== -->
+  <section data-page="driver" class="page hidden">
+    <div class="bg-white rounded-2xl border p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-xl font-bold">👨‍✈️ คนขับ (Drivers)</h2>
+          <p class="text-sm text-slate-500">รายชื่อคนขับประจำบริษัท — สำหรับ EEG จัดสรรคู่กับรถในการเดินทางออกนอกสถานที่</p>
+        </div>
+        <button onclick="openModal('driver')" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-800">+ เพิ่มคนขับ</button>
+      </div>
+      <table class="w-full text-sm">
+        <thead class="text-left text-xs text-slate-500 border-b">
+          <tr><th class="py-2">รหัส</th><th>ชื่อ-นามสกุล</th><th>ชื่อเล่น</th><th>เบอร์โทร</th><th>สถานะ</th><th class="text-right">จัดการ</th></tr>
+        </thead>
+        <tbody id="driver-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- =========== TAB: ประเภทรถ =========== -->
+  <section data-page="vehicle-type" class="page hidden">
+    <div class="bg-white rounded-2xl border p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-xl font-bold">🚙 ประเภทรถ (Vehicle Types)</h2>
+          <p class="text-sm text-slate-500">หมวดประเภทของยานพาหนะที่ใช้ในระบบ — <span class="text-emerald-600 font-medium">รหัสประเภทสร้างอัตโนมัติ</span></p>
+        </div>
+        <button onclick="openModal('vehicle-type')" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-800">+ เพิ่มประเภท</button>
+      </div>
+      <table class="w-full text-sm">
+        <thead class="text-left text-xs text-slate-500 border-b">
+          <tr><th class="py-2">รหัสประเภท</th><th>ชื่อประเภท</th><th>คำอธิบาย</th><th>จำนวนคัน</th><th class="text-right">จัดการ</th></tr>
+        </thead>
+        <tbody id="vehicle-type-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- =========== TAB: รถยนต์ =========== -->
+  <section data-page="vehicle" class="page hidden">
+    <div class="bg-white rounded-2xl border p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-xl font-bold">🚗 รถยนต์ (Vehicles)</h2>
+          <p class="text-sm text-slate-500">ทะเบียนรถทั้งหมด — <span class="text-emerald-600 font-medium">รหัสรถสร้างอัตโนมัติเมื่อเพิ่มใหม่</span></p>
+        </div>
+        <button onclick="openModal('vehicle')" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-800">+ เพิ่มรถ</button>
+      </div>
+      <div class="flex gap-2 mb-3 flex-wrap">
+        <select id="v-filter-type" onchange="renderVehicles()" class="border rounded-lg px-3 py-2 text-sm"><option value="">-- ทุกประเภท --</option></select>
+        <select id="v-filter-province" onchange="renderVehicles()" class="border rounded-lg px-3 py-2 text-sm"><option value="">-- ทุกจังหวัด --</option></select>
+        <input id="v-filter-search" oninput="renderVehicles()" type="text" placeholder="🔍 ค้นหาทะเบียน/ยี่ห้อ..." class="flex-1 min-w-[200px] border rounded-lg px-3 py-2 text-sm">
+      </div>
+      <table class="w-full text-sm">
+        <thead class="text-left text-xs text-slate-500 border-b">
+          <tr><th class="py-2">รหัสรถ</th><th>ทะเบียน</th><th>จังหวัด</th><th>ยี่ห้อ/รุ่น</th><th>ประเภท</th><th>ที่นั่ง</th><th>สี</th><th>สถานะ</th><th class="text-right">จัดการ</th></tr>
+        </thead>
+        <tbody id="vehicle-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- =========== TAB: ประเภทกิจ =========== -->
+  <section data-page="trip-type" class="page hidden">
+    <div class="bg-white rounded-2xl border p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-xl font-bold">🎯 ประเภทกิจ (Trip Types)</h2>
+          <p class="text-sm text-slate-500">หมวดเหตุผลที่พนักงานขอใช้รถ — แยก "กิจบริษัท" กับ "กิจส่วนตัว"</p>
+        </div>
+        <button onclick="openModal('trip-type')" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-800">+ เพิ่มประเภทกิจ</button>
+      </div>
+      <table class="w-full text-sm">
+        <thead class="text-left text-xs text-slate-500 border-b">
+          <tr><th class="py-2">รหัส</th><th>ชื่อประเภท</th><th>หมวด</th><th>ต้องอนุมัติ</th><th>มีค่าเชื้อเพลิงให้</th><th>สถานะ</th><th class="text-right">จัดการ</th></tr>
+        </thead>
+        <tbody id="trip-type-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- =========== TAB: พนักงาน =========== -->
+  <section data-page="employee" class="page hidden">
+    <!-- Type Filter Pills + Stats -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-2 mb-3">
+      <button onclick="filterByType('')" class="type-pill active border rounded-xl p-3 hover:bg-slate-50 text-left" data-type="">
+        <div class="text-xs text-slate-500">ทั้งหมด</div>
+        <div class="text-2xl font-bold" id="cnt-all">0</div>
+      </button>
+      <button onclick="filterByType('admin')" class="type-pill border rounded-xl p-3 hover:bg-indigo-50 text-left" data-type="admin">
+        <div class="text-xs text-indigo-600">🟣 ผู้ดูแลระบบ</div>
+        <div class="text-2xl font-bold text-indigo-700" id="cnt-admin">0</div>
+      </button>
+      <button onclick="filterByType('supervisor')" class="type-pill border rounded-xl p-3 hover:bg-orange-50 text-left" data-type="supervisor">
+        <div class="text-xs text-orange-600">🟠 หัวหน้างาน</div>
+        <div class="text-2xl font-bold text-orange-700" id="cnt-supervisor">0</div>
+      </button>
+      <button onclick="filterByType('regular')" class="type-pill border rounded-xl p-3 hover:bg-blue-50 text-left" data-type="regular">
+        <div class="text-xs text-blue-600">🔵 พนักงานประจำ</div>
+        <div class="text-2xl font-bold text-blue-700" id="cnt-regular">0</div>
+      </button>
+      <button onclick="filterByType('intern')" class="type-pill border rounded-xl p-3 hover:bg-emerald-50 text-left" data-type="intern">
+        <div class="text-xs text-emerald-600">🟢 เด็กฝึกงาน</div>
+        <div class="text-2xl font-bold text-emerald-700" id="cnt-intern">0</div>
+      </button>
+    </div>
+
+    <div class="bg-white rounded-2xl border p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-xl font-bold">👥 พนักงาน (Employees)</h2>
+          <p class="text-sm text-slate-500">ข้อมูลทุกประเภท: ผู้ดูแลระบบ · หัวหน้างาน · พนักงานประจำ · เด็กฝึกงาน/สหกิจ</p>
+        </div>
+        <button onclick="openModal('employee')" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-800">+ เพิ่มพนักงาน</button>
+      </div>
+      <div class="grid sm:grid-cols-2 md:grid-cols-4 gap-2 mb-3">
+        <select id="e-filter-dept" onchange="renderEmployees()" class="border rounded-lg px-3 py-2 text-sm"><option value="">-- ทุกแผนก --</option></select>
+        <select id="e-filter-supervisor" onchange="renderEmployees()" class="border rounded-lg px-3 py-2 text-sm"><option value="">-- ทุกหัวหน้า --</option></select>
+        <select id="e-filter-role" onchange="renderEmployees()" class="border rounded-lg px-3 py-2 text-sm">
+          <option value="">-- ทุกบทบาท --</option>
+          <option>Employee</option><option>Supervisor</option><option>EEG/Admin</option><option>Intern</option><option>Security</option>
+        </select>
+        <input id="e-filter-search" oninput="renderEmployees()" type="text" placeholder="🔍 รหัส/ชื่อ..." class="border rounded-lg px-3 py-2 text-sm">
+      </div>
+      <div class="mb-3 text-xs text-slate-500">พบ <b id="emp-count">0</b> รายการ</div>
+      <table class="w-full text-sm">
+        <thead class="text-left text-xs text-slate-500 border-b">
+          <tr><th class="py-2">รหัส</th><th>ชื่อ-นามสกุล</th><th>ประเภท</th><th>ตำแหน่ง</th><th>แผนก</th><th>หัวหน้า 1</th><th>เพิ่มเติม</th><th class="text-right">จัดการ</th></tr>
+        </thead>
+        <tbody id="employee-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- =========== TAB: รปภ. =========== -->
+  <section data-page="security" class="page hidden">
+    <div class="bg-white rounded-2xl border p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-xl font-bold">🛡️ รปภ. (Security Guards)</h2>
+          <p class="text-sm text-slate-500">เจ้าหน้าที่รักษาความปลอดภัยที่ทำ Check-Out / Check-In ของรถ</p>
+        </div>
+        <button onclick="openModal('security')" class="px-4 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium hover:bg-slate-800">+ เพิ่ม รปภ.</button>
+      </div>
+      <table class="w-full text-sm">
+        <thead class="text-left text-xs text-slate-500 border-b">
+          <tr><th class="py-2">รหัส</th><th>ชื่อ-นามสกุล</th><th>ประจำประตู</th><th>กะ</th><th>เบอร์โทร</th><th>สถานะ</th><th class="text-right">จัดการ</th></tr>
+        </thead>
+        <tbody id="security-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+</div>  <!-- end p-6 -->
+  </div>  <!-- end flex-1 -->
+</div>  <!-- end flex layout -->
+
+<!-- Modal -->
+<div id="modal" class="hidden fixed inset-0 modal-bg z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <div class="p-5 border-b flex items-center justify-between">
+      <h3 id="modal-title" class="font-bold text-lg">เพิ่มข้อมูล</h3>
+      <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 text-2xl">✕</button>
+    </div>
+    <div id="modal-body" class="p-5"></div>
+    <div class="p-5 border-t bg-slate-50 rounded-b-2xl flex justify-end gap-2">
+      <button onclick="closeModal()" class="px-4 py-2 border rounded-lg hover:bg-white">ยกเลิก</button>
+      <button onclick="saveModal()" class="px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// =================== LOAD DATA FROM API ===================
+// 🔌 ดึงข้อมูลจาก REST API (data/*.json ใน folder)
+async function loadFromAPI() {
+  try {
+    const [departments, employees, vehicleType, vehicles, drivers, security, tripType, provinces] = await Promise.all([
+      DB.list('departments'), DB.list('employees'), DB.list('vehicle-types'),
+      DB.list('vehicles'), DB.list('drivers'), DB.list('security-guards'),
+      DB.list('trip-types'), DB.list('provinces')
+    ]);
+    // Map API → master.html field names
+    DATA.admin = employees.filter(e => e.type === 'admin').map(e => ({...e, active: true}));
+    DATA.dept = departments.map(d => ({code:d.code, name:d.name_th, nameEn:d.name_en, short:d.short, head:employees.find(emp=>emp.id===d.head_employee_id)?.name||d.head_employee_id, count:employees.filter(emp=>emp.dept===d.short).length}));
+    DATA.supervisor = employees.filter(e => e.type === 'supervisor').map((e,i) => ({...e, order: i%2+1, position:e.position}));
+    DATA.driver = drivers || [];
+    DATA.vehicleType = vehicleType.map(v => ({...v, count: vehicles.filter(veh=>veh.typeCode===v.code).length}));
+    DATA.vehicle = vehicles;
+    DATA.tripType = tripType.map(t => ({...t, category:t.category, requireApproval:t.require_approval, fuelAllowance:t.fuel_allowance, active:t.active}));
+    DATA.employee = employees;
+    DATA.security = security;
+    DATA.provinces = provinces;
+    renderAll();
+    console.log('✓ Loaded from API:', { employees: employees.length, vehicles: vehicles.length, depts: departments.length });
+    // Show toast
+    setTimeout(() => toast('success', `📡 โหลดข้อมูลจาก API สำเร็จ (${employees.length} พนักงาน · ${vehicles.length} คัน)`), 200);
+  } catch (e) {
+    console.error('Failed to load from API:', e);
+    toast('error', '❌ โหลดจาก API ไม่ได้ ใช้ข้อมูล fallback แทน');
+    renderAll();
+  }
+}
+
+// =================== DATA (Fallback if API fails) ===================
+// All names below are FICTITIOUS — created for demo only
+let DATA = {
+  admin: [
+    { id:'01905', name:'นางสาวกัญญา ดวงดี', email:'kanya.d@tbkk-demo.local', dept:'EEE', role:'Super Admin', active:true },
+    { id:'AD002', name:'นายชาตรี ภักดี', email:'chatri.p@tbkk-demo.local', dept:'IT', role:'System Admin', active:true },
+    { id:'AD003', name:'นางสาวอัจฉรา ปรีชา', email:'atchara.p@tbkk-demo.local', dept:'EEE', role:'EEG/Admin', active:true }
+  ],
+  dept: [
+    { code:'DPT001', name:'แผนกประสบการณ์พนักงาน', nameEn:'Employee Experience Engagement', short:'EEE', head:'นายปรีชา ก้องเกียรติ', count:24 },
+    { code:'DPT002', name:'แผนกทรัพยากรบุคคล', nameEn:'Human Resources', short:'HR', head:'นายอภิชาติ รัตนกุล', count:18 },
+    { code:'DPT003', name:'แผนกเทคโนโลยีสารสนเทศ', nameEn:'Information Technology', short:'IT', head:'นายภาณุพงศ์ วิทยากร', count:15 },
+    { code:'DPT004', name:'แผนกการตลาด', nameEn:'Marketing', short:'MKT', head:'นางสาวสุมาลี ดวงแก้ว', count:12 },
+    { code:'DPT005', name:'แผนกบัญชี', nameEn:'Accounting', short:'ACC', head:'นางสาวรัตนา เพ็ชรกระจ่าง', count:9 },
+    { code:'DPT006', name:'แผนกผลิต', nameEn:'Production', short:'PRD', head:'นายธีรพล มั่งคั่ง', count:45 }
+  ],
+  supervisor: [
+    { id:'00100', name:'นายปรีชา ก้องเกียรติ', position:'หัวหน้าแผนก', dept:'EEE', order:1, email:'preecha.k@tbkk-demo.local' },
+    { id:'00101', name:'นางสาวธารทิพย์ พงษ์ภัทร', position:'ผู้จัดการ', dept:'EEE', order:2, email:'thantip.p@tbkk-demo.local' },
+    { id:'00200', name:'นายอภิชาติ รัตนกุล', position:'หัวหน้าแผนก', dept:'HR', order:1, email:'apichat.r@tbkk-demo.local' },
+    { id:'00201', name:'นางวันเพ็ญ สุขสมบูรณ์', position:'ผู้จัดการ', dept:'HR', order:2, email:'wanpen.s@tbkk-demo.local' },
+    { id:'00300', name:'นายภาณุพงศ์ วิทยากร', position:'หัวหน้าแผนก', dept:'IT', order:1, email:'phanupong.w@tbkk-demo.local' },
+    { id:'00301', name:'นางสาวจินตนา รุ่งโรจน์', position:'ผู้จัดการ', dept:'IT', order:2, email:'jintana.r@tbkk-demo.local' }
+  ],
+  vehicleType: [
+    { code:'VT001', name:'รถเก๋ง', desc:'ใช้เดินทางในเมือง 4-5 คน', count:4 },
+    { code:'VT002', name:'รถกระบะ', desc:'ใช้บรรทุกของหรือเดินทาง 5 คน', count:5 },
+    { code:'VT003', name:'รถตู้', desc:'รองรับ 10-15 คน เหมาะกับเดินทางหมู่คณะ', count:2 },
+    { code:'VT004', name:'SUV/MPV', desc:'7 ที่นั่ง รองรับครอบครัวและสัมภาระ', count:3 }
+  ],
+  vehicle: [
+    { code:'V001', plate:'9กง-4153', province:'ชลบุรี', brand:'MITSUBISHI Xpander', typeCode:'VT004', seats:7, color:'เทา', status:'พร้อมใช้' },
+    { code:'V002', plate:'ผจ-2452', province:'ชลบุรี', brand:'MITSUBISHI Triton', typeCode:'VT002', seats:5, color:'ขาว', status:'พร้อมใช้' },
+    { code:'V003', plate:'ขถ-7100', province:'ชลบุรี', brand:'ISUZU D-Max', typeCode:'VT002', seats:5, color:'ดำ', status:'กำลังใช้งาน' },
+    { code:'V004', plate:'ฉม-3748', province:'ระยอง', brand:'ISUZU MU-X', typeCode:'VT004', seats:7, color:'น้ำเงิน', status:'พร้อมใช้' },
+    { code:'V005', plate:'ผง-3102', province:'ชลบุรี', brand:'TOYOTA Commuter', typeCode:'VT003', seats:12, color:'ขาว', status:'พร้อมใช้' },
+    { code:'V006', plate:'ขฉ-6388', province:'กรุงเทพมหานคร', brand:'TOYOTA Hiace', typeCode:'VT003', seats:12, color:'เงิน', status:'พร้อมใช้' },
+    { code:'V007', plate:'กพ-2272', province:'กรุงเทพมหานคร', brand:'MITSUBISHI Triton', typeCode:'VT002', seats:5, color:'แดง', status:'แจ้งซ่อม' },
+    { code:'V008', plate:'ขย-4625', province:'ชลบุรี', brand:'MITSUBISHI Triton', typeCode:'VT002', seats:5, color:'ขาว', status:'พร้อมใช้' },
+    { code:'V009', plate:'มจ-2452', province:'สมุทรปราการ', brand:'MITSUBISHI Triton', typeCode:'VT002', seats:5, color:'เทา', status:'พร้อมใช้' },
+    { code:'V010', plate:'9กง-4154', province:'ชลบุรี', brand:'TOYOTA Corolla', typeCode:'VT001', seats:5, color:'ขาว', status:'พร้อมใช้' }
+  ],
+  // 77 จังหวัดของไทย (สำหรับ dropdown)
+  provinces: ['กรุงเทพมหานคร','กระบี่','กาญจนบุรี','กาฬสินธุ์','กำแพงเพชร','ขอนแก่น','จันทบุรี','ฉะเชิงเทรา','ชลบุรี','ชัยนาท','ชัยภูมิ','ชุมพร','เชียงราย','เชียงใหม่','ตรัง','ตราด','ตาก','นครนายก','นครปฐม','นครพนม','นครราชสีมา','นครศรีธรรมราช','นครสวรรค์','นนทบุรี','นราธิวาส','น่าน','บึงกาฬ','บุรีรัมย์','ปทุมธานี','ประจวบคีรีขันธ์','ปราจีนบุรี','ปัตตานี','พระนครศรีอยุธยา','พะเยา','พังงา','พัทลุง','พิจิตร','พิษณุโลก','เพชรบุรี','เพชรบูรณ์','แพร่','ภูเก็ต','มหาสารคาม','มุกดาหาร','แม่ฮ่องสอน','ยโสธร','ยะลา','ร้อยเอ็ด','ระนอง','ระยอง','ราชบุรี','ลพบุรี','ลำปาง','ลำพูน','เลย','ศรีสะเกษ','สกลนคร','สงขลา','สตูล','สมุทรปราการ','สมุทรสงคราม','สมุทรสาคร','สระแก้ว','สระบุรี','สิงห์บุรี','สุโขทัย','สุพรรณบุรี','สุราษฎร์ธานี','สุรินทร์','หนองคาย','หนองบัวลำภู','อ่างทอง','อำนาจเจริญ','อุดรธานี','อุตรดิตถ์','อุทัยธานี','อุบลราชธานี'],
+  tripType: [
+    { code:'TT001', name:'ติดต่อลูกค้า / เจรจาธุรกิจ', category:'กิจบริษัท', requireApproval:true, fuelAllowance:true, active:true },
+    { code:'TT002', name:'อบรม / สัมมนา', category:'กิจบริษัท', requireApproval:true, fuelAllowance:true, active:true },
+    { code:'TT003', name:'ส่งเอกสาร / ส่งสินค้า', category:'กิจบริษัท', requireApproval:true, fuelAllowance:true, active:true },
+    { code:'TT004', name:'ตรวจสอบหน้างาน / โรงงาน', category:'กิจบริษัท', requireApproval:true, fuelAllowance:true, active:true },
+    { code:'TT005', name:'ประชุมหน่วยงานราชการ', category:'กิจบริษัท', requireApproval:true, fuelAllowance:true, active:true },
+    { code:'TT006', name:'งานส่วนตัว / ธุระส่วนตัว', category:'กิจส่วนตัว', requireApproval:true, fuelAllowance:false, active:true },
+    { code:'TT007', name:'พบแพทย์ / โรงพยาบาล', category:'กิจส่วนตัว', requireApproval:true, fuelAllowance:false, active:true },
+    { code:'TT008', name:'งานครอบครัว', category:'กิจส่วนตัว', requireApproval:true, fuelAllowance:false, active:true }
+  ],
+  employee: [
+    // ===== ผู้ดูแลระบบ (Admin) =====
+    { id:'01905', name:'นางสาวกัญญา ดวงดี', position:'เจ้าหน้าที่อาวุโส', dept:'EEE', sup1:'นายปรีชา ก้องเกียรติ', role:'EEG/Admin', type:'admin' },
+
+    // ===== หัวหน้างาน (Supervisor) =====
+    { id:'00100', name:'นายปรีชา ก้องเกียรติ', position:'หัวหน้าแผนก', dept:'EEE', sup1:'-', role:'Supervisor', type:'supervisor' },
+    { id:'00101', name:'นางสาวธารทิพย์ พงษ์ภัทร', position:'ผู้จัดการ', dept:'EEE', sup1:'-', role:'Supervisor', type:'supervisor' },
+    { id:'00200', name:'นายอภิชาติ รัตนกุล', position:'หัวหน้าแผนก', dept:'HR', sup1:'-', role:'Supervisor', type:'supervisor' },
+    { id:'00300', name:'นายภาณุพงศ์ วิทยากร', position:'หัวหน้าแผนก', dept:'IT', sup1:'-', role:'Supervisor', type:'supervisor' },
+    { id:'00500', name:'นางสาวสุมาลี ดวงแก้ว', position:'หัวหน้าแผนก', dept:'MKT', sup1:'-', role:'Supervisor', type:'supervisor' },
+    { id:'00600', name:'นางสาวรัตนา เพ็ชรกระจ่าง', position:'หัวหน้าแผนก', dept:'ACC', sup1:'-', role:'Supervisor', type:'supervisor' },
+
+    // ===== พนักงานประจำ (Regular Employee) =====
+    { id:'00309', name:'นางสาวพิมพ์ใจ เจริญสุข', position:'เจ้าหน้าที่', dept:'EEE', sup1:'นายปรีชา ก้องเกียรติ', role:'Employee', type:'regular' },
+    { id:'00400', name:'นายสุรชัย วงศ์ทอง', position:'เจ้าหน้าที่', dept:'EEE', sup1:'นายปรีชา ก้องเกียรติ', role:'Employee', type:'regular' },
+    { id:'00701', name:'นางสาวกานต์ ใจงาม', position:'เจ้าหน้าที่', dept:'HR', sup1:'นายอภิชาติ รัตนกุล', role:'Employee', type:'regular' },
+    { id:'00702', name:'นายวีระชัย สมประสงค์', position:'เจ้าหน้าที่อาวุโส', dept:'HR', sup1:'นายอภิชาติ รัตนกุล', role:'Employee', type:'regular' },
+    { id:'00832', name:'นายธิติ ศักดิ์สิทธิ์', position:'นักพัฒนา', dept:'IT', sup1:'นายภาณุพงศ์ วิทยากร', role:'Employee', type:'regular' },
+    { id:'00833', name:'นางสาวมยุรี สายพิณ', position:'นักพัฒนา', dept:'IT', sup1:'นายภาณุพงศ์ วิทยากร', role:'Employee', type:'regular' },
+
+    // ===== เด็กฝึกงาน / สหกิจศึกษา (Intern / Co-op) =====
+    { id:'SD553', name:'นายภาคิน สุวรรณ', position:'นักศึกษาสหกิจ', dept:'EEE', sup1:'นายปรีชา ก้องเกียรติ', role:'Intern', type:'intern', school:'ม.ศรีปทุม', period:'ภาคเรียน 2/2569' },
+    { id:'IN001', name:'นางสาวปริยา รัตนชัย', position:'นักศึกษาฝึกงาน', dept:'IT', sup1:'นายภาณุพงศ์ วิทยากร', role:'Intern', type:'intern', school:'ม.ศรีปทุม', period:'ภาคเรียน 2/2569' },
+    { id:'IN002', name:'นายเอกชัย สังข์ทอง', position:'นักศึกษาสหกิจ', dept:'EEE', sup1:'นายปรีชา ก้องเกียรติ', role:'Intern', type:'intern', school:'ม.บูรพา', period:'ภาคเรียน 2/2569' },
+    { id:'IN003', name:'นางสาววรรณภา ใจดี', position:'นักศึกษาฝึกงาน', dept:'HR', sup1:'นายอภิชาติ รัตนกุล', role:'Intern', type:'intern', school:'ม.ขอนแก่น', period:'ภาคฤดูร้อน 2569' },
+    { id:'IN004', name:'นายธนภัทร สวัสดี', position:'นักศึกษาสหกิจ', dept:'IT', sup1:'นายภาณุพงศ์ วิทยากร', role:'Intern', type:'intern', school:'ม.ศรีปทุม', period:'ภาคเรียน 2/2569' },
+    { id:'IN005', name:'นางสาวรินรดา อนันต์ชัย', position:'นักศึกษาฝึกงาน', dept:'MKT', sup1:'นางสาวสุมาลี ดวงแก้ว', role:'Intern', type:'intern', school:'ม.เกษตรศาสตร์', period:'ภาคฤดูร้อน 2569' }
+  ],
+  security: [
+    { id:'SEC001', name:'นายบุญเลิศ รักษาดี', gate:'ประตู 1 (หน้า)', shift:'08:00-20:00', phone:'089-111-1111', active:true },
+    { id:'SEC002', name:'นายสมหมาย ใจสุข', gate:'ประตู 1 (หน้า)', shift:'20:00-08:00', phone:'089-222-2222', active:true },
+    { id:'SEC003', name:'นายชัยรัตน์ ป้องกัน', gate:'ประตู 2 (หลัง)', shift:'08:00-20:00', phone:'089-333-3333', active:true },
+    { id:'SEC004', name:'นายอำนวย พิทักษ์', gate:'ประตู 2 (หลัง)', shift:'20:00-08:00', phone:'089-444-4444', active:false }
+  ]
+};
+
+let modalContext = null;
+
+// =================== 🔐 ROLE-BASED ACCESS CONTROL ===================
+function applyRoleBasedUI() {
+  try {
+    const raw = localStorage.getItem('TBKK_SESSION');
+    if (!raw) return; // No session — assume full access
+    const sess = JSON.parse(raw);
+    const isSupAdmin = sess.type === 'admin';
+    // Super Admin = เห็นทุกอย่าง / EEG Staff = ซ่อน admin-only
+    document.querySelectorAll('.admin-only-menu').forEach(el => {
+      if (isSupAdmin) el.classList.remove('hidden');
+      else el.classList.add('hidden');
+    });
+    // อัปเดต User Card ใน Sidebar
+    const userCard = document.querySelector('aside .border-b.border-slate-700.bg-slate-800\\/50');
+    if (userCard) {
+      const initial = sess.name.replace(/^(นาย|นางสาว|นาง)/, '').charAt(0);
+      userCard.innerHTML = `<div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-full ${isSupAdmin?'bg-gradient-to-br from-pink-500 to-purple-500':'bg-gradient-to-br from-emerald-400 to-teal-500'} text-white grid place-items-center font-bold text-base">${initial}</div>
+        <div class="flex-1 min-w-0">
+          <div class="font-bold text-sm truncate">${sess.name}</div>
+          <div class="text-[10px] ${isSupAdmin?'text-pink-300':'text-emerald-300'}">${isSupAdmin?'👑 Super Admin':'🚗 EEG Staff'}</div>
+        </div>
+      </div>`;
+    }
+    return isSupAdmin;
+  } catch (e) {
+    console.warn('Role check failed', e);
+  }
+}
+const IS_SUPER_ADMIN = applyRoleBasedUI();
+
+// =================== TABS ===================
+const TAB_TITLES = {
+  'admin': '👨‍💼 ผู้ดูแลระบบ',
+  'dept': '🏢 แผนก',
+  'supervisor': '👔 หัวหน้างาน',
+  'driver': '👨‍✈️ คนขับ',
+  'vehicle-type': '🚙 ประเภทรถ',
+  'vehicle': '🚗 ข้อมูลรถ',
+  'trip-type': '🎯 ประเภทกิจ',
+  'employee': '👥 ข้อมูลพนักงาน',
+  'security': '🛡️ เจ้าหน้าที่ รปภ.'
+};
+
+function switchTab(tabName) {
+  // Sync hidden tab buttons
+  document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('tab-active'));
+  document.querySelector(`.tab-btn[data-tab="${tabName}"]`)?.classList.add('tab-active');
+  // Sync sidebar buttons (highlight active)
+  document.querySelectorAll('.sb-tab').forEach(x => {
+    if (x.dataset.sbTab === tabName) {
+      x.classList.add('bg-indigo-600', 'text-white');
+      x.classList.remove('hover:bg-slate-700/50');
+    } else {
+      x.classList.remove('bg-indigo-600', 'text-white');
+      x.classList.add('hover:bg-slate-700/50');
+    }
+  });
+  // Show the corresponding page
+  document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+  document.querySelector(`[data-page="${tabName}"]`)?.classList.remove('hidden');
+  // Update top-bar title
+  const titleEl = document.getElementById('page-title');
+  if (titleEl) titleEl.textContent = TAB_TITLES[tabName] || 'จัดการข้อมูลพื้นฐาน';
+}
+
+// เก็บ backward-compat: tab-btn clicks (hidden) ก็ยังใช้ switchTab
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+// 🔗 รองรับ hash navigation จาก sidebar ของหน้าอื่น (#employees, #vehicles, #drivers, #departments)
+function applyHashNav() {
+  const hash = (location.hash || '').replace('#', '');
+  const map = { 'employees': 'employee', 'vehicles': 'vehicle', 'drivers': 'driver', 'departments': 'dept' };
+  if (map[hash]) switchTab(map[hash]);
+  else if (hash && TAB_TITLES[hash]) switchTab(hash);
+}
+window.addEventListener('hashchange', applyHashNav);
+// Init: เลือก tab ตาม hash หรือ default ตาม role
+setTimeout(() => {
+  if (location.hash) {
+    // ถ้า EEG Staff พยายามเข้า admin-only tab → redirect ไป vehicle
+    const adminOnlyTabs = ['admin','dept','supervisor','employee','vehicle-type','trip-type','security'];
+    const hashMap = { 'employees':'employee', 'vehicles':'vehicle', 'drivers':'driver', 'departments':'dept' };
+    const targetTab = hashMap[location.hash.replace('#','')] || location.hash.replace('#','');
+    if (!IS_SUPER_ADMIN && adminOnlyTabs.includes(targetTab)) {
+      switchTab('vehicle');
+    } else {
+      applyHashNav();
+    }
+  } else {
+    switchTab(IS_SUPER_ADMIN ? 'admin' : 'vehicle');
+  }
+}, 50);
+
+// =================== TOAST ===================
+function toast(type, msg) {
+  const colors = { success:'bg-emerald-500', error:'bg-rose-500', info:'bg-indigo-500', warn:'bg-amber-500' };
+  const icons = { success:'✓', error:'✕', info:'ℹ', warn:'⚠' };
+  const el = document.createElement('div');
+  el.className = `toast ${colors[type]} text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-2 min-w-[260px]`;
+  el.innerHTML = `<span class="text-xl">${icons[type]}</span><span class="flex-1">${msg}</span><button onclick="this.parentElement.remove()" class="opacity-60 hover:opacity-100">×</button>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+// =================== AUTO-CODE GENERATORS ===================
+function nextCode(prefix, existing) {
+  const nums = existing.filter(x => x.startsWith(prefix)).map(x => parseInt(x.replace(prefix, '')) || 0);
+  return prefix + String((nums.length ? Math.max(...nums) : 0) + 1).padStart(3, '0');
+}
+
+// =================== RENDER ===================
+function renderAdmin() {
+  document.getElementById('admin-tbody').innerHTML = DATA.admin.map(a => `
+    <tr class="border-b hover:bg-slate-50">
+      <td class="py-2 font-mono text-xs">${a.id}</td>
+      <td class="py-2 font-medium">${a.name}</td>
+      <td class="text-xs text-slate-500">${a.email}</td>
+      <td>${a.dept}</td>
+      <td><span class="text-xs px-2 py-1 bg-indigo-100 text-indigo-700 rounded">${a.role}</span></td>
+      <td>${a.active ? '<span class="text-emerald-600">● ใช้งาน</span>' : '<span class="text-slate-400">○ ปิด</span>'}</td>
+      <td class="text-right">
+        <button onclick="editRow('admin','${a.id}')" class="text-blue-600 text-xs hover:underline">แก้ไข</button>
+        <button onclick="deleteRow('admin','${a.id}')" class="text-rose-600 text-xs hover:underline">ลบ</button>
+      </td>
+    </tr>`).join('');
+}
+
+function renderDept() {
+  document.getElementById('dept-tbody').innerHTML = DATA.dept.map(d => `
+    <tr class="border-b hover:bg-slate-50">
+      <td class="py-2 font-mono text-xs text-emerald-700 font-bold">${d.code}</td>
+      <td class="py-2 font-medium">${d.name} <span class="text-xs text-slate-500">(${d.short})</span></td>
+      <td class="text-xs text-slate-500">${d.nameEn}</td>
+      <td>${d.head}</td>
+      <td><button onclick="viewDeptMembers('${d.short}')" class="px-2 py-1 bg-blue-100 hover:bg-blue-200 text-blue-700 rounded text-xs font-bold cursor-pointer transition" title="คลิกเพื่อดูพนักงาน">👁️ ${d.count} คน</button></td>
+      <td class="text-right">
+        <button onclick="viewDeptMembers('${d.short}')" class="text-emerald-600 text-xs hover:underline">ดูพนักงาน</button>
+        <button onclick="editDept('${d.code}')" class="text-blue-600 text-xs hover:underline">แก้ไข</button>
+        <button onclick="deleteDept('${d.code}')" class="text-rose-600 text-xs hover:underline">ลบ</button>
+      </td>
+    </tr>`).join('');
+  // Update dept filter dropdowns
+  ['e-filter-dept'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = '<option value="">-- ทุกแผนก --</option>' + DATA.dept.map(d => `<option value="${d.short}">${d.short} - ${d.name}</option>`).join('');
+  });
+}
+
+// 👁️ ดูพนักงานในแผนก (Modal)
+function viewDeptMembers(deptShort) {
+  const dept = DATA.dept.find(d => d.short === deptShort);
+  if (!dept) return;
+  const members = (DATA.employee || []).filter(e => e.dept === deptShort);
+  // จัดกลุ่มตามประเภท
+  const grouped = {
+    admin: members.filter(m => m.type === 'admin'),
+    eeg: members.filter(m => m.type === 'eeg'),
+    supervisor: members.filter(m => m.type === 'supervisor'),
+    regular: members.filter(m => m.type === 'regular'),
+    intern: members.filter(m => m.type === 'intern')
+  };
+  const groupLabels = {
+    admin: { label: '👑 Super Admin', color: 'from-pink-500 to-purple-500' },
+    eeg: { label: '🚗 EEG (จัดรถ)', color: 'from-cyan-500 to-blue-500' },
+    supervisor: { label: '👔 หัวหน้า / ผู้จัดการ', color: 'from-orange-500 to-amber-500' },
+    regular: { label: '👤 พนักงาน', color: 'from-indigo-500 to-violet-500' },
+    intern: { label: '🎓 เด็กฝึกงาน', color: 'from-green-500 to-emerald-500' }
+  };
+
+  let bodyHTML = `
+    <div class="mb-4 bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200 rounded-xl p-4">
+      <div class="flex items-center gap-3">
+        <div class="text-3xl">🏢</div>
+        <div class="flex-1">
+          <div class="font-bold text-lg">${dept.name}</div>
+          <div class="text-xs text-slate-600">${dept.nameEn} · <b>${dept.short}</b> · รหัส: <b>${dept.code}</b></div>
+          <div class="text-xs text-slate-600 mt-1">👔 หัวหน้าแผนก: <b>${dept.head}</b></div>
+        </div>
+        <div class="text-center">
+          <div class="text-3xl font-bold text-indigo-700">${members.length}</div>
+          <div class="text-[10px] text-slate-500">คนในแผนก</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  if (members.length === 0) {
+    bodyHTML += '<div class="text-center text-slate-400 py-8">📭 ยังไม่มีพนักงานในแผนกนี้</div>';
+  } else {
+    Object.keys(grouped).forEach(key => {
+      if (grouped[key].length > 0) {
+        const meta = groupLabels[key];
+        bodyHTML += `
+          <div class="mb-3">
+            <div class="text-xs font-bold text-slate-500 uppercase mb-2 flex items-center gap-2">
+              <span>${meta.label}</span>
+              <span class="text-[10px] px-1.5 py-0.5 bg-slate-100 rounded-full">${grouped[key].length}</span>
+            </div>
+            <div class="space-y-1.5">
+              ${grouped[key].map(m => {
+                const initial = (m.name || '?').replace(/^(นาย|นางสาว|นาง)/, '').charAt(0);
+                return `<div class="bg-white border border-slate-200 rounded-lg p-2.5 flex items-center gap-2.5 hover:bg-slate-50">
+                  <div class="w-9 h-9 rounded-full bg-gradient-to-br ${meta.color} text-white grid place-items-center font-bold text-sm flex-shrink-0">${initial}</div>
+                  <div class="flex-1 min-w-0">
+                    <div class="font-bold text-sm">${m.name}</div>
+                    <div class="text-[11px] text-slate-500">🆔 ${m.id} · 💼 ${m.position || '-'}${m.email ? ` · 📧 ${m.email}` : ''}</div>
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+    });
+  }
+
+  // ใช้ modal เดิม แต่อัปเดต content
+  document.getElementById('modal-title').textContent = `👥 พนักงานในแผนก ${dept.short}`;
+  document.getElementById('modal-body').innerHTML = bodyHTML;
+  // ซ่อนปุ่ม "บันทึก" — เปลี่ยน Footer
+  const modal = document.getElementById('modal');
+  const footer = modal.querySelector('.border-t');
+  if (footer) footer.innerHTML = '<button onclick="closeModal()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">ปิด</button>';
+  modal.classList.remove('hidden');
+}
+
+// ✏️ แก้ไขแผนก
+function editDept(code) {
+  const dept = DATA.dept.find(d => d.code === code);
+  if (!dept) return;
+  modalContext = { type: 'dept', mode: 'edit', code: dept.code };
+  document.getElementById('modal-title').textContent = `✏️ แก้ไขแผนก ${dept.code}`;
+  document.getElementById('modal-body').innerHTML = `
+    <div class="space-y-3">
+      <div><label class="text-xs text-slate-600">รหัสแผนก</label><input id="m-code" value="${dept.code}" readonly class="w-full border rounded-lg px-3 py-2 text-sm bg-slate-100"></div>
+      <div><label class="text-xs text-slate-600">ชื่อแผนก (ไทย)</label><input id="m-name" value="${dept.name}" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+      <div><label class="text-xs text-slate-600">Department (EN)</label><input id="m-nameEn" value="${dept.nameEn}" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+      <div><label class="text-xs text-slate-600">รหัสย่อ</label><input id="m-short" value="${dept.short}" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+      <div><label class="text-xs text-slate-600">หัวหน้าแผนก</label><input id="m-head" value="${dept.head}" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+    </div>
+  `;
+  // Restore default footer
+  const modal = document.getElementById('modal');
+  const footer = modal.querySelector('.border-t');
+  if (footer) footer.innerHTML = `
+    <button onclick="closeModal()" class="px-4 py-2 border rounded-lg hover:bg-white">ยกเลิก</button>
+    <button onclick="saveDeptEdit()" class="px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800">บันทึก</button>
+  `;
+  modal.classList.remove('hidden');
+}
+
+function saveDeptEdit() {
+  if (!modalContext || modalContext.type !== 'dept' || modalContext.mode !== 'edit') return;
+  const dept = DATA.dept.find(d => d.code === modalContext.code);
+  if (!dept) return;
+  dept.name = document.getElementById('m-name').value.trim();
+  dept.nameEn = document.getElementById('m-nameEn').value.trim();
+  dept.short = document.getElementById('m-short').value.trim();
+  dept.head = document.getElementById('m-head').value.trim();
+  closeModal();
+  renderDept();
+  toast('success', `✓ บันทึกแผนก ${dept.code} เรียบร้อย`);
+}
+
+// =================== 🎯 GENERIC EDIT / DELETE (ครอบคลุมทุกตาราง) ===================
+// Schema field mapping for each table type
+const ROW_SCHEMA = {
+  admin: {
+    dataKey: 'admin', idField: 'id', label: 'ผู้ดูแลระบบ',
+    fields: [
+      { name:'id', label:'รหัส', readonly:true },
+      { name:'name', label:'ชื่อ-นามสกุล' },
+      { name:'email', label:'อีเมล' },
+      { name:'dept', label:'แผนก' },
+      { name:'role', label:'สิทธิ์' },
+      { name:'active', label:'สถานะใช้งาน', type:'checkbox' }
+    ]
+  },
+  supervisor: {
+    dataKey: 'supervisor', idField: 'id', label: 'หัวหน้างาน',
+    fields: [
+      { name:'id', label:'รหัส', readonly:true },
+      { name:'name', label:'ชื่อ-นามสกุล' },
+      { name:'position', label:'ตำแหน่ง' },
+      { name:'dept', label:'แผนก' },
+      { name:'order', label:'ลำดับ', type:'number' },
+      { name:'email', label:'อีเมล' }
+    ]
+  },
+  'vehicle-type': {
+    dataKey: 'vehicleType', idField: 'code', label: 'ประเภทรถ',
+    fields: [
+      { name:'code', label:'รหัส', readonly:true },
+      { name:'name', label:'ชื่อประเภท' },
+      { name:'desc', label:'คำอธิบาย' }
+    ],
+    blockDeleteIf: (row) => row.count > 0,
+    blockMsg: (row) => `มีรถ ${row.count} คันใช้ประเภทนี้`
+  },
+  'trip-type': {
+    dataKey: 'tripType', idField: 'code', label: 'ประเภทกิจ',
+    fields: [
+      { name:'code', label:'รหัส', readonly:true },
+      { name:'name', label:'ชื่อ' },
+      { name:'category', label:'หมวด', type:'select', options:['กิจบริษัท','กิจส่วนตัว'] },
+      { name:'requireApproval', label:'ต้องอนุมัติ', type:'checkbox' },
+      { name:'fuelAllowance', label:'มีค่าน้ำมัน', type:'checkbox' },
+      { name:'active', label:'ใช้งาน', type:'checkbox' }
+    ]
+  },
+  employee: {
+    dataKey: 'employee', idField: 'id', label: 'พนักงาน',
+    fields: [
+      { name:'id', label:'รหัสพนักงาน', readonly:true },
+      { name:'name', label:'ชื่อ-นามสกุล' },
+      { name:'type', label:'ประเภท', type:'select', options:['admin','eeg','supervisor','regular','intern'] },
+      { name:'role', label:'Role' },
+      { name:'position', label:'ตำแหน่ง' },
+      { name:'dept', label:'แผนก' },
+      { name:'sup1', label:'หัวหน้า' },
+      { name:'email', label:'อีเมล' },
+      { name:'phone', label:'เบอร์โทร' }
+    ]
+  },
+  security: {
+    dataKey: 'security', idField: 'id', label: 'รปภ.',
+    fields: [
+      { name:'id', label:'รหัส', readonly:true },
+      { name:'name', label:'ชื่อ-นามสกุล' },
+      { name:'gate', label:'ประจำประตู' },
+      { name:'shift', label:'กะ' },
+      { name:'phone', label:'เบอร์โทร' },
+      { name:'active', label:'ใช้งาน', type:'checkbox' }
+    ]
+  },
+  driver: {
+    dataKey: 'driver', idField: 'id', label: 'คนขับ',
+    fields: [
+      { name:'id', label:'รหัสคนขับ', readonly:true },
+      { name:'name', label:'ชื่อ-นามสกุล' },
+      { name:'nickname', label:'ชื่อเล่น' },
+      { name:'phone', label:'เบอร์โทร' },
+      { name:'active', label:'ใช้งาน', type:'checkbox' }
+    ]
+  },
+  vehicle: {
+    dataKey: 'vehicle', idField: 'code', label: 'รถ',
+    fields: [
+      { name:'code', label:'รหัสรถ', readonly:true },
+      { name:'plate', label:'ทะเบียน' },
+      { name:'province', label:'จังหวัด' },
+      { name:'brand', label:'ยี่ห้อ/รุ่น' },
+      { name:'typeCode', label:'ประเภท (VT001-VT004)' },
+      { name:'seats', label:'จำนวนที่นั่ง', type:'number' },
+      { name:'color', label:'สี' },
+      { name:'status', label:'สถานะ', type:'select', options:['พร้อมใช้','กำลังใช้งาน','แจ้งซ่อม','ปลดระวาง'] }
+    ],
+    blockDeleteIf: (row) => row.status === 'กำลังใช้งาน',
+    blockMsg: (row) => `รถ ${row.plate} กำลังใช้งานอยู่`
+  }
+};
+
+function editRow(tableKey, id) {
+  const schema = ROW_SCHEMA[tableKey];
+  if (!schema) { console.warn('No schema for', tableKey); return; }
+  const list = DATA[schema.dataKey] || [];
+  const row = list.find(x => x[schema.idField] === id);
+  if (!row) { toast('error', `ไม่พบข้อมูล ${id}`); return; }
+  modalContext = { type: 'row-edit', tableKey, id };
+
+  document.getElementById('modal-title').textContent = `✏️ แก้ไข${schema.label} ${id}`;
+  document.getElementById('modal-body').innerHTML = `
+    <div class="space-y-3">
+      ${schema.fields.map(f => {
+        const val = row[f.name] ?? '';
+        if (f.type === 'checkbox') {
+          return `<div class="flex items-center gap-2">
+            <input id="m-${f.name}" type="checkbox" ${val?'checked':''} class="w-4 h-4">
+            <label for="m-${f.name}" class="text-sm text-slate-700">${f.label}</label>
+          </div>`;
+        }
+        if (f.type === 'select') {
+          const opts = f.options.map(o => `<option value="${o}" ${o===val?'selected':''}>${o}</option>`).join('');
+          return `<div><label class="text-xs text-slate-600">${f.label}</label><select id="m-${f.name}" class="w-full border rounded-lg px-3 py-2 text-sm">${opts}</select></div>`;
+        }
+        const inputType = f.type === 'number' ? 'number' : 'text';
+        const readonly = f.readonly ? 'readonly' : '';
+        const bg = f.readonly ? 'bg-slate-100' : '';
+        return `<div><label class="text-xs text-slate-600">${f.label}</label><input id="m-${f.name}" type="${inputType}" value="${val}" ${readonly} class="w-full border rounded-lg px-3 py-2 text-sm ${bg}"></div>`;
+      }).join('')}
+    </div>
+  `;
+  const modal = document.getElementById('modal');
+  const footer = modal.querySelector('.border-t');
+  if (footer) footer.innerHTML = `
+    <button onclick="closeModal()" class="px-4 py-2 border rounded-lg hover:bg-white">ยกเลิก</button>
+    <button onclick="saveRowEdit()" class="px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800">บันทึก</button>
+  `;
+  modal.classList.remove('hidden');
+}
+
+function saveRowEdit() {
+  if (!modalContext || modalContext.type !== 'row-edit') return;
+  const { tableKey, id } = modalContext;
+  const schema = ROW_SCHEMA[tableKey];
+  const list = DATA[schema.dataKey];
+  const row = list.find(x => x[schema.idField] === id);
+  if (!row) return;
+  schema.fields.forEach(f => {
+    const el = document.getElementById('m-' + f.name);
+    if (!el || f.readonly) return;
+    if (f.type === 'checkbox') row[f.name] = el.checked;
+    else if (f.type === 'number') row[f.name] = parseInt(el.value) || 0;
+    else row[f.name] = el.value.trim();
+  });
+  closeModal();
+  renderAll();
+  toast('success', `✓ บันทึก${schema.label} ${id} เรียบร้อย`);
+}
+
+function deleteRow(tableKey, id) {
+  const schema = ROW_SCHEMA[tableKey];
+  if (!schema) return;
+  const list = DATA[schema.dataKey];
+  const row = list.find(x => x[schema.idField] === id);
+  if (!row) return;
+  if (schema.blockDeleteIf && schema.blockDeleteIf(row)) {
+    toast('warn', `⚠ ลบไม่ได้: ${schema.blockMsg(row)}`);
+    return;
+  }
+  if (!confirm(`ยืนยันลบ ${schema.label} "${row.name || id}" (${id})?`)) return;
+  DATA[schema.dataKey] = list.filter(x => x[schema.idField] !== id);
+  renderAll();
+  toast('success', `✓ ลบ${schema.label} ${id} เรียบร้อย`);
+}
+
+// ✏️ แก้ไขรถ
+function editVehicle(code) {
+  const v = DATA.vehicle.find(x => x.code === code);
+  if (!v) return;
+  modalContext = { type: 'vehicle', mode: 'edit', code: v.code };
+  document.getElementById('modal-title').textContent = `✏️ แก้ไขรถ ${v.code}`;
+  const typeOpts = DATA.vehicleType.map(t => `<option value="${t.code}" ${t.code===v.typeCode?'selected':''}>${t.code} — ${t.name}</option>`).join('');
+  const provinceOpts = (DATA.provinces || []).map(p => `<option value="${p.name_th || p}" ${(p.name_th || p)===v.province?'selected':''}>${p.name_th || p}</option>`).join('') || `<option value="${v.province}">${v.province}</option>`;
+  const statusOpts = ['พร้อมใช้','กำลังใช้งาน','แจ้งซ่อม','ปลดระวาง'].map(s => `<option value="${s}" ${s===v.status?'selected':''}>${s}</option>`).join('');
+  document.getElementById('modal-body').innerHTML = `
+    <div class="space-y-3">
+      <div><label class="text-xs text-slate-600">รหัสรถ</label><input id="m-code" value="${v.code}" readonly class="w-full border rounded-lg px-3 py-2 text-sm bg-slate-100"></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-xs text-slate-600">ทะเบียน</label><input id="m-plate" value="${v.plate||''}" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+        <div><label class="text-xs text-slate-600">จังหวัด</label><select id="m-province" class="w-full border rounded-lg px-3 py-2 text-sm">${provinceOpts}</select></div>
+      </div>
+      <div><label class="text-xs text-slate-600">ยี่ห้อ/รุ่น</label><input id="m-brand" value="${v.brand||''}" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+      <div class="grid grid-cols-3 gap-3">
+        <div><label class="text-xs text-slate-600">ประเภท</label><select id="m-typeCode" class="w-full border rounded-lg px-3 py-2 text-sm">${typeOpts}</select></div>
+        <div><label class="text-xs text-slate-600">ที่นั่ง</label><input id="m-seats" type="number" min="2" max="50" value="${v.seats||5}" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+        <div><label class="text-xs text-slate-600">สี</label><input id="m-color" value="${v.color||''}" class="w-full border rounded-lg px-3 py-2 text-sm"></div>
+      </div>
+      <div><label class="text-xs text-slate-600">สถานะ</label><select id="m-status" class="w-full border rounded-lg px-3 py-2 text-sm">${statusOpts}</select></div>
+    </div>
+  `;
+  const modal = document.getElementById('modal');
+  const footer = modal.querySelector('.border-t');
+  if (footer) footer.innerHTML = `
+    <button onclick="closeModal()" class="px-4 py-2 border rounded-lg hover:bg-white">ยกเลิก</button>
+    <button onclick="saveVehicleEdit()" class="px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800">บันทึก</button>
+  `;
+  modal.classList.remove('hidden');
+}
+
+function saveVehicleEdit() {
+  if (!modalContext || modalContext.type !== 'vehicle' || modalContext.mode !== 'edit') return;
+  const v = DATA.vehicle.find(x => x.code === modalContext.code);
+  if (!v) return;
+  v.plate = document.getElementById('m-plate').value.trim();
+  v.province = document.getElementById('m-province').value;
+  v.brand = document.getElementById('m-brand').value.trim();
+  v.typeCode = document.getElementById('m-typeCode').value;
+  v.seats = parseInt(document.getElementById('m-seats').value) || 5;
+  v.color = document.getElementById('m-color').value.trim();
+  v.status = document.getElementById('m-status').value;
+  closeModal();
+  renderVehicles();
+  renderVehicleType();  // อัปเดต count
+  toast('success', `✓ บันทึกรถ ${v.code} (${v.plate}) เรียบร้อย`);
+}
+
+// 🗑 ลบรถ
+function deleteVehicle(code) {
+  const v = DATA.vehicle.find(x => x.code === code);
+  if (!v) return;
+  if (v.status === 'กำลังใช้งาน') {
+    toast('warn', `⚠ ลบไม่ได้: รถ ${v.plate} กำลังใช้งานอยู่`);
+    return;
+  }
+  if (!confirm(`ยืนยันลบรถ ${v.code} (${v.plate})?\n\nการลบจะถาวร`)) return;
+  DATA.vehicle = DATA.vehicle.filter(x => x.code !== code);
+  renderVehicles();
+  renderVehicleType();
+  toast('success', `✓ ลบรถ ${code} (${v.plate}) เรียบร้อย`);
+}
+
+// 🗑 ลบแผนก
+function deleteDept(code) {
+  const dept = DATA.dept.find(d => d.code === code);
+  if (!dept) return;
+  if (dept.count > 0) {
+    toast('warn', `⚠ ลบไม่ได้: แผนก ${dept.short} มีพนักงาน ${dept.count} คน — กรุณาย้ายพนักงานออกก่อน`);
+    return;
+  }
+  if (!confirm(`ยืนยันลบแผนก ${dept.code} (${dept.name})?`)) return;
+  DATA.dept = DATA.dept.filter(d => d.code !== code);
+  renderDept();
+  toast('success', `✓ ลบแผนก ${code} เรียบร้อย`);
+}
+
+function renderDriver() {
+  const drivers = DATA.driver || [];
+  document.getElementById('driver-tbody').innerHTML = drivers.length === 0
+    ? '<tr><td colspan="6" class="py-6 text-center text-slate-400">📭 ยังไม่มีข้อมูลคนขับ</td></tr>'
+    : drivers.map(d => {
+      const initial = (d.name || '?').replace(/^(นาย|นางสาว|นาง)/, '').charAt(0);
+      const active = d.active !== false;
+      return `<tr class="border-b hover:bg-slate-50">
+        <td class="py-2 font-mono text-xs font-bold">${d.id}</td>
+        <td class="py-2 font-medium flex items-center gap-2">
+          <div class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 text-white grid place-items-center font-bold text-sm">${initial}</div>
+          ${d.name}
+        </td>
+        <td class="text-xs">${d.nickname || '-'}</td>
+        <td class="text-xs">📱 ${d.phone || '-'}</td>
+        <td>${active ? '<span class="text-emerald-600">● ใช้งาน</span>' : '<span class="text-slate-400">○ ปิด</span>'}</td>
+        <td class="text-right"><button onclick="editRow('driver','${d.id}')" class="text-blue-600 text-xs hover:underline">แก้ไข</button> <button onclick="deleteRow('driver','${d.id}')" class="text-rose-600 text-xs hover:underline">ลบ</button></td>
+      </tr>`;
+    }).join('');
+}
+
+function renderSupervisor() {
+  document.getElementById('supervisor-tbody').innerHTML = DATA.supervisor.map(s => `
+    <tr class="border-b hover:bg-slate-50">
+      <td class="py-2 font-mono text-xs">${s.id}</td>
+      <td class="py-2 font-medium">${s.name}</td>
+      <td class="text-xs">${s.position}</td>
+      <td><span class="px-2 py-1 bg-slate-100 rounded text-xs">${s.dept}</span></td>
+      <td><span class="px-2 py-1 bg-orange-100 text-orange-700 rounded text-xs">ลำดับ ${s.order}</span></td>
+      <td class="text-xs text-slate-500">${s.email}</td>
+      <td class="text-right"><button onclick="editRow('supervisor','${s.id}')" class="text-blue-600 text-xs hover:underline">แก้ไข</button> <button onclick="deleteRow('supervisor','${s.id}')" class="text-rose-600 text-xs hover:underline">ลบ</button></td>
+    </tr>`).join('');
+  const el = document.getElementById('e-filter-supervisor');
+  if (el) el.innerHTML = '<option value="">-- ทุกหัวหน้า --</option>' + DATA.supervisor.filter(s => s.order === 1).map(s => `<option value="${s.name}">${s.name} (${s.dept})</option>`).join('');
+}
+
+function renderVehicleType() {
+  document.getElementById('vehicle-type-tbody').innerHTML = DATA.vehicleType.map(v => `
+    <tr class="border-b hover:bg-slate-50">
+      <td class="py-2 font-mono text-xs text-emerald-700 font-bold">${v.code}</td>
+      <td class="py-2 font-medium">${v.name}</td>
+      <td class="text-xs text-slate-500">${v.desc}</td>
+      <td><span class="px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs">${v.count} คัน</span></td>
+      <td class="text-right"><button onclick="editRow('vehicle-type','${v.code}')" class="text-blue-600 text-xs hover:underline">แก้ไข</button> <button onclick="deleteRow('vehicle-type','${v.code}')" class="text-rose-600 text-xs hover:underline">ลบ</button></td>
+    </tr>`).join('');
+  const el = document.getElementById('v-filter-type');
+  if (el) el.innerHTML = '<option value="">-- ทุกประเภท --</option>' + DATA.vehicleType.map(v => `<option value="${v.code}">${v.name}</option>`).join('');
+}
+
+function renderVehicles() {
+  const typeFilter = document.getElementById('v-filter-type')?.value || '';
+  const provinceFilter = document.getElementById('v-filter-province')?.value || '';
+  const search = (document.getElementById('v-filter-search')?.value || '').toLowerCase();
+  const rows = DATA.vehicle.filter(v =>
+    (!typeFilter || v.typeCode === typeFilter) &&
+    (!provinceFilter || v.province === provinceFilter) &&
+    (!search || (v.plate + v.brand + (v.province||'')).toLowerCase().includes(search))
+  );
+  document.getElementById('vehicle-tbody').innerHTML = rows.map(v => {
+    const type = DATA.vehicleType.find(t => t.code === v.typeCode);
+    const stColor = v.status==='พร้อมใช้'?'bg-emerald-100 text-emerald-700':v.status==='กำลังใช้งาน'?'bg-indigo-100 text-indigo-700':'bg-rose-100 text-rose-700';
+    return `<tr class="border-b hover:bg-slate-50">
+      <td class="py-2 font-mono text-xs text-emerald-700 font-bold">${v.code}</td>
+      <td class="py-2 font-medium">${v.plate}</td>
+      <td><span class="text-xs px-2 py-1 bg-indigo-50 text-indigo-700 rounded">${v.province || '-'}</span></td>
+      <td>${v.brand}</td>
+      <td><span class="text-xs">${type?.name || '-'}</span></td>
+      <td>${v.seats}</td>
+      <td>${v.color}</td>
+      <td><span class="px-2 py-1 rounded text-xs ${stColor}">${v.status}</span></td>
+      <td class="text-right">
+        <button onclick="editRow('vehicle','${v.code}')" class="text-blue-600 text-xs hover:underline">แก้ไข</button>
+        <button onclick="deleteRow('vehicle','${v.code}')" class="text-rose-600 text-xs hover:underline">ลบ</button>
+      </td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="9" class="py-6 text-center text-slate-400">ไม่พบรายการ</td></tr>';
+
+}
+
+// Populate province filter dropdown once on init
+function initProvinceFilter() {
+  const provFilter = document.getElementById('v-filter-province');
+  if (!provFilter) return;
+  const current = provFilter.value;
+  const inUse = [...new Set(DATA.vehicle.map(v => v.province).filter(Boolean))].sort();
+  provFilter.innerHTML = '<option value="">-- ทุกจังหวัด --</option>' + inUse.map(p => `<option value="${p}" ${p===current?'selected':''}>${p}</option>`).join('');
+}
+
+function renderTripType() {
+  document.getElementById('trip-type-tbody').innerHTML = DATA.tripType.map(t => {
+    const catCls = t.category==='กิจบริษัท' ? 'bg-blue-100 text-blue-700' : 'bg-orange-100 text-orange-700';
+    return `<tr class="border-b hover:bg-slate-50">
+      <td class="py-2 font-mono text-xs">${t.code}</td>
+      <td class="py-2 font-medium">${t.name}</td>
+      <td><span class="px-2 py-1 rounded text-xs ${catCls}">${t.category}</span></td>
+      <td>${t.requireApproval ? '✓' : '—'}</td>
+      <td>${t.fuelAllowance ? '<span class="text-emerald-600">✓ มี</span>' : '<span class="text-slate-400">— ไม่มี</span>'}</td>
+      <td>${t.active ? '<span class="text-emerald-600">● ใช้งาน</span>' : '<span class="text-slate-400">○ ปิด</span>'}</td>
+      <td class="text-right"><button onclick="editRow('trip-type','${t.code}')" class="text-blue-600 text-xs hover:underline">แก้ไข</button> <button onclick="deleteRow('trip-type','${t.code}')" class="text-rose-600 text-xs hover:underline">ลบ</button></td>
+    </tr>`;
+  }).join('');
+}
+
+let activeTypeFilter = '';
+function filterByType(type) {
+  activeTypeFilter = type;
+  document.querySelectorAll('.type-pill').forEach(b => b.classList.toggle('active', b.dataset.type === type));
+  renderEmployees();
+}
+
+function renderEmployees() {
+  const dept = document.getElementById('e-filter-dept')?.value || '';
+  const sup = document.getElementById('e-filter-supervisor')?.value || '';
+  const role = document.getElementById('e-filter-role')?.value || '';
+  const search = (document.getElementById('e-filter-search')?.value || '').toLowerCase();
+  const rows = DATA.employee.filter(e =>
+    (!activeTypeFilter || e.type === activeTypeFilter) &&
+    (!dept || e.dept === dept) &&
+    (!sup || e.sup1 === sup) &&
+    (!role || e.role === role) &&
+    (!search || (e.id + e.name).toLowerCase().includes(search))
+  );
+
+  // Update count badges
+  document.getElementById('cnt-all').textContent = DATA.employee.length;
+  document.getElementById('cnt-admin').textContent = DATA.employee.filter(e => e.type === 'admin').length;
+  document.getElementById('cnt-supervisor').textContent = DATA.employee.filter(e => e.type === 'supervisor').length;
+  document.getElementById('cnt-regular').textContent = DATA.employee.filter(e => e.type === 'regular').length;
+  document.getElementById('cnt-intern').textContent = DATA.employee.filter(e => e.type === 'intern').length;
+
+  document.getElementById('emp-count').textContent = rows.length;
+
+  const typeColor = t => ({
+    admin: 'bg-indigo-100 text-indigo-700',
+    supervisor: 'bg-orange-100 text-orange-700',
+    regular: 'bg-blue-100 text-blue-700',
+    intern: 'bg-emerald-100 text-emerald-700',
+    security: 'bg-rose-100 text-rose-700'
+  }[t] || 'bg-slate-100 text-slate-600');
+
+  const typeLabel = t => ({
+    admin: '🟣 ผู้ดูแลระบบ',
+    supervisor: '🟠 หัวหน้างาน',
+    regular: '🔵 พนักงานประจำ',
+    intern: '🟢 เด็กฝึกงาน',
+    security: '🔴 รปภ.'
+  }[t] || t);
+
+  document.getElementById('employee-tbody').innerHTML = rows.map(e => `
+    <tr class="border-b hover:bg-slate-50">
+      <td class="py-2 font-mono text-xs font-bold">${e.id}</td>
+      <td class="py-2 font-medium">${e.name}</td>
+      <td><span class="px-2 py-1 rounded text-xs ${typeColor(e.type)}">${typeLabel(e.type)}</span></td>
+      <td class="text-xs">${e.position}</td>
+      <td><span class="px-2 py-1 bg-slate-100 rounded text-xs">${e.dept}</span></td>
+      <td class="text-xs">${e.sup1}</td>
+      <td class="text-xs text-slate-500">${e.school ? `🎓 ${e.school}<br><span class="text-[10px]">${e.period||''}</span>` : '-'}</td>
+      <td class="text-right"><button onclick="editRow('employee','${e.id}')" class="text-blue-600 text-xs hover:underline">แก้ไข</button> <button onclick="deleteRow('employee','${e.id}')" class="text-rose-600 text-xs hover:underline">ลบ</button></td>
+    </tr>`).join('') || '<tr><td colspan="8" class="py-6 text-center text-slate-400">ไม่พบรายการ</td></tr>';
+}
+
+function renderSecurity() {
+  document.getElementById('security-tbody').innerHTML = DATA.security.map(s => `
+    <tr class="border-b hover:bg-slate-50">
+      <td class="py-2 font-mono text-xs">${s.id}</td>
+      <td class="py-2 font-medium">${s.name}</td>
+      <td><span class="px-2 py-1 bg-slate-100 rounded text-xs">${s.gate}</span></td>
+      <td class="text-xs">${s.shift}</td>
+      <td class="text-xs">${s.phone}</td>
+      <td>${s.active ? '<span class="text-emerald-600">● ใช้งาน</span>' : '<span class="text-slate-400">○ ปิด</span>'}</td>
+      <td class="text-right"><button onclick="editRow('security','${s.id}')" class="text-blue-600 text-xs hover:underline">แก้ไข</button> <button onclick="deleteRow('security','${s.id}')" class="text-rose-600 text-xs hover:underline">ลบ</button></td>
+    </tr>`).join('');
+}
+
+function renderAll() {
+  renderAdmin(); renderDept(); renderSupervisor(); renderDriver(); renderVehicleType(); initProvinceFilter(); renderVehicles(); renderTripType(); renderEmployees(); renderSecurity();
+}
+
+// =================== MODAL ===================
+function openModal(type) {
+  modalContext = type;
+  const titles = { admin:'เพิ่มผู้ดูแลระบบ', dept:'เพิ่มแผนก', supervisor:'เพิ่มหัวหน้างาน', driver:'เพิ่มคนขับ', 'vehicle-type':'เพิ่มประเภทรถ', vehicle:'เพิ่มรถ', 'trip-type':'เพิ่มประเภทกิจ', employee:'เพิ่มพนักงาน', security:'เพิ่ม รปภ.' };
+  document.getElementById('modal-title').textContent = titles[type];
+  const body = document.getElementById('modal-body');
+
+  if (type === 'dept') {
+    const nextCd = nextCode('DPT', DATA.dept.map(x=>x.code));
+    body.innerHTML = `<div class="space-y-3">
+      <div><label class="text-sm font-medium">รหัสแผนก (Auto)</label><input id="m-code" type="text" value="${nextCd}" disabled class="mt-1 w-full border rounded-lg px-3 py-2 bg-emerald-50 text-emerald-700 font-mono font-bold"></div>
+      <div><label class="text-sm font-medium">ชื่อแผนก (ไทย) *</label><input id="m-name" type="text" placeholder="เช่น แผนกการผลิต" class="mt-1 w-full border rounded-lg px-3 py-2"></div>
+      <div><label class="text-sm font-medium">Department (EN)</label><input id="m-nameEn" type="text" placeholder="Production" class="mt-1 w-full border rounded-lg px-3 py-2"></div>
+      <div><label class="text-sm font-medium">รหัสย่อ (3-4 ตัวอักษร)</label><input id="m-short" type="text" placeholder="PRD" maxlength="4" class="mt-1 w-full border rounded-lg px-3 py-2 uppercase"></div>
+      <div><label class="text-sm font-medium">หัวหน้าแผนก</label><input id="m-head" type="text" class="mt-1 w-full border rounded-lg px-3 py-2"></div>
+    </div>`;
+  } else if (type === 'vehicle-type') {
+    const nextCd = nextCode('VT', DATA.vehicleType.map(x=>x.code));
+    body.innerHTML = `<div class="space-y-3">
+      <div><label class="text-sm font-medium">รหัสประเภท (Auto)</label><input id="m-code" type="text" value="${nextCd}" disabled class="mt-1 w-full border rounded-lg px-3 py-2 bg-emerald-50 text-emerald-700 font-mono font-bold"></div>
+      <div><label class="text-sm font-medium">ชื่อประเภทรถ *</label><input id="m-name" type="text" placeholder="เช่น รถบรรทุก" class="mt-1 w-full border rounded-lg px-3 py-2"></div>
+      <div><label class="text-sm font-medium">คำอธิบาย</label><textarea id="m-desc" rows="2" class="mt-1 w-full border rounded-lg px-3 py-2"></textarea></div>
+    </div>`;
+  } else if (type === 'vehicle') {
+    const nextCd = nextCode('V', DATA.vehicle.map(x=>x.code));
+    const typeOpts = DATA.vehicleType.map(t => `<option value="${t.code}">${t.code} - ${t.name}</option>`).join('');
+    const provOpts = DATA.provinces.map(p => `<option value="${p}" ${p==='ชลบุรี'?'selected':''}>${p}</option>`).join('');
+    body.innerHTML = `<div class="space-y-3">
+      <div><label class="text-sm font-medium">รหัสรถ (Auto)</label><input id="m-code" type="text" value="${nextCd}" disabled class="mt-1 w-full border rounded-lg px-3 py-2 bg-emerald-50 text-emerald-700 font-mono font-bold"></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-sm font-medium">ทะเบียน *</label><input id="m-plate" type="text" placeholder="กข-1234" class="mt-1 w-full border rounded-lg px-3 py-2"></div>
+        <div><label class="text-sm font-medium">จังหวัด *</label><select id="m-province" class="mt-1 w-full border rounded-lg px-3 py-2">${provOpts}</select></div>
+      </div>
+      <div><label class="text-sm font-medium">ยี่ห้อ / รุ่น *</label><input id="m-brand" type="text" placeholder="TOYOTA Hilux" class="mt-1 w-full border rounded-lg px-3 py-2"></div>
+      <div><label class="text-sm font-medium">ประเภท *</label><select id="m-typeCode" class="mt-1 w-full border rounded-lg px-3 py-2">${typeOpts}</select></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="text-sm font-medium">ที่นั่ง</label><input id="m-seats" type="number" placeholder="5" class="mt-1 w-full border rounded-lg px-3 py-2"></div>
+        <div><label class="text-sm font-medium">สี</label><input id="m-color" type="text" class="mt-1 w-full border rounded-lg px-3 py-2"></div>
+      </div>
+      <div><label class="text-sm font-medium">สถานะ</label><select id="m-status" class="mt-1 w-full border rounded-lg px-3 py-2"><option>พร้อมใช้</option><option>กำลังใช้งาน</option><option>แจ้งซ่อม</option></select></div>
+    </div>`;
+  } else if (type === 'trip-type') {
+    body.innerHTML = `<div class="space-y-3">
+      <div><label class="text-sm font-medium">ชื่อประเภทกิจ *</label><input id="m-name" type="text" class="mt-1 w-full border rounded-lg px-3 py-2"></div>
+      <div><label class="text-sm font-medium">หมวด *</label><div class="mt-1 grid grid-cols-2 gap-2"><label class="border-2 rounded-lg p-3 cursor-pointer has-[:checked]:bg-blue-50 has-[:checked]:border-blue-500"><input type="radio" name="m-cat" value="กิจบริษัท" checked> กิจบริษัท</label><label class="border-2 rounded-lg p-3 cursor-pointer has-[:checked]:bg-orange-50 has-[:checked]:border-orange-500"><input type="radio" name="m-cat" value="กิจส่วนตัว"> กิจส่วนตัว</label></div></div>
+      <label class="flex items-center gap-2"><input id="m-fuel" type="checkbox" checked> มีค่าเชื้อเพลิงให้</label>
+    </div>`;
+  } else if (type === 'admin' || type === 'supervisor' || type === 'employee' || type === 'security') {
+    const deptOpts = DATA.dept.map(d => `<option>${d.short}</option>`).join('');
+    body.innerHTML = `<div class="space-y-3">
+      ${type === 'employee' ? `<div><label class="text-sm font-medium">ประเภทพนักงาน *</label>
+        <div class="mt-1 grid grid-cols-2 gap-2">
+          <label class="border-2 rounded-lg p-2 cursor-pointer has-[:checked]:bg-blue-50 has-[:checked]:border-blue-500 flex items-center gap-2"><input type="radio" name="m-type" value="regular" checked> 🔵 พนักงานประจำ</label>
+          <label class="border-2 rounded-lg p-2 cursor-pointer has-[:checked]:bg-emerald-50 has-[:checked]:border-emerald-500 flex items-center gap-2"><input type="radio" name="m-type" value="intern"> 🟢 เด็กฝึกงาน</label>
+          <label class="border-2 rounded-lg p-2 cursor-pointer has-[:checked]:bg-orange-50 has-[:checked]:border-orange-500 flex items-center gap-2"><input type="radio" name="m-type" value="supervisor"> 🟠 หัวหน้างาน</label>
+          <label class="border-2 rounded-lg p-2 cursor-pointer has-[:checked]:bg-indigo-50 has-[:checked]:border-indigo-500 flex items-center gap-2"><input type="radio" name="m-type" value="admin"> 🟣 ผู้ดูแลระบบ</label>
+        </div>
+      </div>` : ''}
+      <div><label class="text-sm font-medium">รหัส *</label><input id="m-id" type="text" maxlength="5" placeholder="${type==='employee'?'00xxx, SD553, IN001':''}" class="mt-1 w-full border rounded-lg px-3 py-2 font-mono"></div>
+      <div><label class="text-sm font-medium">ชื่อ-นามสกุล *</label><input id="m-name" type="text" class="mt-1 w-full border rounded-lg px-3 py-2"></div>
+      <div><label class="text-sm font-medium">ตำแหน่ง</label><input id="m-position" type="text" placeholder="${type==='employee'?'เจ้าหน้าที่ / นักศึกษาสหกิจ':''}" class="mt-1 w-full border rounded-lg px-3 py-2"></div>
+      ${type !== 'security' ? `<div><label class="text-sm font-medium">แผนก</label><select id="m-dept" class="mt-1 w-full border rounded-lg px-3 py-2">${deptOpts}</select></div>` : ''}
+      ${type === 'employee' ? `
+        <div id="intern-fields" class="space-y-3 hidden">
+          <div><label class="text-sm font-medium">🎓 สถาบัน</label><input id="m-school" type="text" placeholder="ม.ศรีปทุม / ม.บูรพา ..." class="mt-1 w-full border rounded-lg px-3 py-2"></div>
+          <div><label class="text-sm font-medium">📅 ช่วงฝึกงาน</label><input id="m-period" type="text" placeholder="ภาคเรียน 2/2569" class="mt-1 w-full border rounded-lg px-3 py-2"></div>
+        </div>
+        <script>
+          document.querySelectorAll('input[name="m-type"]').forEach(r => r.addEventListener('change', e => {
+            document.getElementById('intern-fields').classList.toggle('hidden', e.target.value !== 'intern');
+          }));
+        <\/script>
+      ` : ''}
+      ${type === 'admin' ? '<div><label class="text-sm font-medium">อีเมล</label><input id="m-email" type="email" class="mt-1 w-full border rounded-lg px-3 py-2"></div>' : ''}
+      ${type === 'security' ? '<div><label class="text-sm font-medium">ประจำประตู</label><input id="m-gate" type="text" class="mt-1 w-full border rounded-lg px-3 py-2"></div><div><label class="text-sm font-medium">กะ</label><input id="m-shift" type="text" placeholder="08:00-20:00" class="mt-1 w-full border rounded-lg px-3 py-2"></div><div><label class="text-sm font-medium">เบอร์โทร</label><input id="m-phone" type="text" class="mt-1 w-full border rounded-lg px-3 py-2"></div>' : ''}
+    </div>`;
+  }
+
+  document.getElementById('modal').classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.add('hidden');
+  modalContext = null;
+  // Restore default footer (สำหรับครั้งถัดไป)
+  const footer = document.querySelector('#modal .border-t');
+  if (footer) footer.innerHTML = `
+    <button onclick="closeModal()" class="px-4 py-2 border rounded-lg hover:bg-white">ยกเลิก</button>
+    <button onclick="saveModal()" class="px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800">บันทึก</button>
+  `;
+}
+
+async function saveModal() {
+  if (!modalContext) return;
+  // Map modal type → API table
+  const tableMap = {
+    'admin': 'employees', 'dept': 'departments', 'supervisor': 'employees',
+    'vehicle-type': 'vehicle-types', 'vehicle': 'vehicles',
+    'trip-type': 'trip-types', 'employee': 'employees', 'security': 'security-guards'
+  };
+  const table = tableMap[modalContext];
+  if (!table) { toast('error', 'ไม่รู้จัก table'); return; }
+
+  // Collect form data from modal
+  const item = {};
+  document.querySelectorAll('#modal-body [id^="m-"]').forEach(el => {
+    const key = el.id.replace('m-', '');
+    item[key] = el.value;
+  });
+  const radio = document.querySelector('#modal-body input[type="radio"]:checked');
+  if (radio) item[radio.name.replace('m-','')] = radio.value;
+
+  try {
+    await DB.add(table, item);
+    toast('success', `✓ บันทึก ${table} ลง API สำเร็จ`);
+    closeModal();
+    // Reload data
+    await loadFromAPI();
+  } catch (e) {
+    console.error(e);
+    toast('error', '❌ บันทึก API ไม่ได้: ' + e.message);
+  }
+}
+
+// Init — โหลดจาก API ก่อน (fallback ใช้ DATA hardcoded)
+loadFromAPI();
+</script>
+
+</body>
+</html>

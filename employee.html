@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Employee | Off-site Request</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<!-- Flatpickr Date Picker (DD/MM/YYYY) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/th.js"></script>
+<script src="db.js"></script>
+<style>
+  body { font-family: 'Sarabun', sans-serif; background: #f7f8fb; }
+  .menu-active { background: #eef2ff; color: #4338ca; border-right: 3px solid #4338ca; }
+  .badge-pending { background:#fef3c7; color:#92400e; }
+  .badge-eeg { background:#fed7aa; color:#9a3412; }
+  .badge-approved { background:#dbeafe; color:#1e40af; }
+  .badge-driving { background:#e0e7ff; color:#3730a3; }
+  .badge-done { background:#d1fae5; color:#065f46; }
+  .badge-cancel { background:#f3f4f6; color:#374151; }
+  .badge-reject { background:#fee2e2; color:#991b1b; }
+  .field-error { border-color: #ef4444 !important; }
+  .field-ok { border-color: #10b981 !important; }
+  .toast { animation: slideIn .3s ease; }
+  @keyframes slideIn { from{transform:translateX(120%);opacity:0} to{transform:translateX(0);opacity:1} }
+  .timeline-dot { width:14px; height:14px; border-radius:50%; }
+  details > summary { cursor: pointer; list-style: none; }
+  details > summary::-webkit-details-marker { display: none; }
+  .step-active { background: #4338ca; color: white; }
+  .step-done { background: #10b981; color: white; }
+  .step-todo { background: #e5e7eb; color: #6b7280; }
+</style>
+</head>
+<body class="text-slate-800">
+
+<!-- Toast container -->
+<div id="toast-container" class="fixed top-4 right-4 z-[100] space-y-2"></div>
+
+<div class="flex min-h-screen">
+
+  <!-- =============== SIDEBAR =============== -->
+  <aside id="sidebar" class="w-64 bg-white border-r flex-shrink-0 fixed md:static inset-y-0 left-0 z-40 transform -translate-x-full md:translate-x-0 transition-transform">
+    <div class="p-5 border-b">
+      <div class="flex items-center gap-2">
+        <div class="w-9 h-9 rounded bg-slate-900 text-white grid place-items-center font-bold">E</div>
+        <div>
+          <div class="font-bold">VEHICLE SYSTEM</div>
+          <div class="text-xs text-slate-500">TBKK (Thailand)</div>
+        </div>
+      </div>
+    </div>
+    <nav class="py-2">
+      <button data-page="dashboard" class="nav-btn w-full text-left px-5 py-3 text-sm hover:bg-slate-50 flex items-center gap-3 menu-active">
+        <span>🏠</span> หน้าแรก
+      </button>
+      <button data-page="new-request" class="nav-btn w-full text-left px-5 py-3 text-sm hover:bg-slate-50 flex items-center gap-3">
+        <span>✨</span> ขอออกนอกสถานที่ <span class="ml-auto text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded">ใหม่</span>
+      </button>
+      <button data-page="my-requests" class="nav-btn w-full text-left px-5 py-3 text-sm hover:bg-slate-50 flex items-center gap-3">
+        <span>📋</span> คำขอของฉัน <span class="ml-auto text-xs text-slate-500">6</span>
+      </button>
+      <button data-page="vehicle" class="nav-btn w-full text-left px-5 py-3 text-sm hover:bg-slate-50 flex items-center gap-3">
+        <span>🚗</span> ขอใช้รถปกติ
+      </button>
+      <div class="my-2 border-t"></div>
+      <!-- Admin-only links -->
+      <a id="link-dashboard" href="dashboard.html" class="hidden w-full text-left px-5 py-3 text-sm hover:bg-indigo-50 flex items-center gap-3 text-indigo-700 font-medium">
+        <span>📊</span> Dashboard <span class="ml-auto text-xs bg-indigo-600 text-white px-2 py-0.5 rounded">EEG</span>
+      </a>
+      <a id="link-master" href="master.html" class="hidden w-full text-left px-5 py-3 text-sm hover:bg-indigo-50 flex items-center gap-3 text-indigo-700 font-medium">
+        <span>🗂️</span> Master Data (Admin) <span class="ml-auto text-xs bg-indigo-600 text-white px-2 py-0.5 rounded">EEG</span>
+      </a>
+      <a id="link-eeg" href="eeg.html" class="hidden w-full text-left px-5 py-3 text-sm hover:bg-emerald-50 flex items-center gap-3 text-emerald-700 font-medium">
+        <span>🔗</span> Match Panel ⭐ <span class="ml-auto text-xs bg-emerald-600 text-white px-2 py-0.5 rounded">EEG</span>
+      </a>
+      <button data-page="profile" class="nav-btn w-full text-left px-5 py-3 text-sm hover:bg-slate-50 flex items-center gap-3">
+        <span>👤</span> โปรไฟล์ / รหัสผ่าน
+      </button>
+      <a href="#" onclick="logout()" class="w-full text-left px-5 py-3 text-sm hover:bg-rose-50 text-rose-600 flex items-center gap-3">
+        <span>🚪</span> ออกจากระบบ
+      </a>
+    </nav>
+    <div class="absolute bottom-0 left-0 right-0 p-4 border-t bg-slate-50">
+      <div class="flex items-center gap-2">
+        <div id="side-avatar" class="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 text-white font-bold grid place-items-center">บ</div>
+        <div class="text-xs flex-1 min-w-0">
+          <div id="side-name" class="font-bold truncate">นางสาวกัญญา ดวงดี</div>
+          <div id="side-dept" class="text-slate-500 truncate">EEE · 01905</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- =============== MAIN CONTENT =============== -->
+  <main class="flex-1 md:ml-0 min-w-0">
+    <!-- Topbar (mobile) -->
+    <div class="md:hidden bg-white border-b px-4 py-3 flex items-center justify-between sticky top-0 z-30">
+      <button onclick="document.getElementById('sidebar').classList.toggle('-translate-x-full')" class="text-2xl">☰</button>
+      <div class="font-bold">VEHICLE SYSTEM</div>
+      <div id="mobile-avatar" class="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 text-white text-sm grid place-items-center">บ</div>
+    </div>
+
+    <!-- DEMO BANNER -->
+    <div class="bg-yellow-100 border-b border-yellow-300 px-6 py-2.5 text-xs text-yellow-900 flex items-center gap-2 justify-center">
+      <span class="text-base">⚠️</span>
+      <span><b>DEMO MODE</b> — ข้อมูลทุกอย่างในระบบเป็นข้อมูลสมมุติเพื่อสาธิตเท่านั้น ไม่ใช่ข้อมูลจริง</span>
+    </div>
+
+    <div class="p-6 md:p-8 max-w-6xl mx-auto">
+
+      <!-- ============ PAGE: DASHBOARD ============ -->
+      <section data-page="dashboard" class="page">
+        <h1 class="text-2xl font-bold">สวัสดี, <span id="welcome-name">กัญญา</span> 👋</h1>
+        <p class="text-slate-500 mt-1">เริ่มใช้งานระบบ Off-site Request — <span id="welcome-meta">EEE · 01905</span></p>
+
+        <div class="grid md:grid-cols-3 gap-4 mt-6">
+          <div class="bg-gradient-to-br from-indigo-500 to-purple-600 text-white rounded-2xl p-5">
+            <div class="text-sm opacity-80">คำขอที่ดำเนินการอยู่</div>
+            <div class="text-4xl font-bold mt-2" id="kpi-active">-</div>
+            <div class="text-xs opacity-80 mt-1" id="kpi-active-meta">โหลด...</div>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border">
+            <div class="text-sm text-slate-500">คำขอเดือนนี้</div>
+            <div class="text-4xl font-bold mt-2" id="kpi-month">-</div>
+            <div class="text-xs text-slate-500 mt-1">📡 จาก API</div>
+          </div>
+          <div class="bg-white rounded-2xl p-5 border">
+            <div class="text-sm text-slate-500">รวมระยะทาง</div>
+            <div class="text-4xl font-bold mt-2" id="kpi-km">-</div>
+            <div class="text-xs text-slate-500 mt-1">เฉพาะที่เสร็จสิ้นแล้ว</div>
+          </div>
+        </div>
+
+        <div class="mt-6 grid md:grid-cols-2 gap-4">
+          <button onclick="goto('new-request')" class="bg-white border-2 border-dashed border-indigo-300 rounded-2xl p-6 hover:bg-indigo-50 transition text-left">
+            <div class="text-4xl mb-2">✨</div>
+            <div class="font-bold text-lg">สร้างคำขอใหม่</div>
+            <div class="text-sm text-slate-500 mt-1">กรอกฟอร์มเพื่อขอออกนอกสถานที่</div>
+          </button>
+          <button onclick="goto('my-requests')" class="bg-white border rounded-2xl p-6 hover:bg-slate-50 transition text-left">
+            <div class="text-4xl mb-2">📋</div>
+            <div class="font-bold text-lg">ตรวจสอบคำขอของฉัน</div>
+            <div class="text-sm text-slate-500 mt-1">ดูสถานะคำขอทั้งหมด</div>
+          </button>
+        </div>
+
+        <div class="mt-6 bg-white rounded-2xl p-5 border">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold">📋 คำขอล่าสุดของฉัน</h3>
+            <button onclick="goto('my-requests')" class="text-sm text-indigo-600">ดูทั้งหมด →</button>
+          </div>
+          <div id="recent-requests" class="space-y-2">
+            <div class="text-center py-8 text-slate-400 text-sm">⏳ กำลังโหลดข้อมูลจาก API...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ PAGE: NEW REQUEST (ฟอร์มเน้นที่สุด) ============ -->
+      <section data-page="new-request" class="page hidden">
+        <div class="flex items-center gap-3 mb-2">
+          <button onclick="goto('dashboard')" class="text-slate-500 hover:text-slate-700">← กลับ</button>
+        </div>
+        <h1 class="text-2xl font-bold">✨ สร้างคำขอออกนอกสถานที่</h1>
+        <p class="text-slate-500">กรอกข้อมูลให้ครบ — ระบบจะส่ง Magic Link ไปยังหัวหน้างานของคุณอัตโนมัติ</p>
+
+        <!-- Steps indicator -->
+        <div class="mt-6 flex items-center gap-2 overflow-x-auto pb-2">
+          <div class="step-active px-3 py-1 rounded-full text-xs font-bold">1. ช่วงเวลา</div>
+          <div class="text-slate-300">→</div>
+          <div class="step-todo px-3 py-1 rounded-full text-xs font-bold" id="step-2">2. เส้นทาง</div>
+          <div class="text-slate-300">→</div>
+          <div class="step-todo px-3 py-1 rounded-full text-xs font-bold" id="step-3">3. รถ/คนขับ</div>
+          <div class="text-slate-300">→</div>
+          <div class="step-todo px-3 py-1 rounded-full text-xs font-bold" id="step-4">4. ผู้ร่วมเดินทาง</div>
+          <div class="text-slate-300">→</div>
+          <div class="step-todo px-3 py-1 rounded-full text-xs font-bold" id="step-5">5. ส่งคำขอ</div>
+        </div>
+
+        <form id="request-form" class="mt-6 space-y-6">
+
+          <!-- 👤 ผู้สร้างคำขอ (จาก Login) — แสดงด้านบนสุด -->
+          <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-bold">👤 ข้อมูลผู้สร้างคำขอ (จาก Login)</h3>
+              <span class="text-xs px-2 py-1 bg-green-100 text-green-700 rounded font-medium">🔒 ดึงจาก API · แก้ไขไม่ได้</span>
+            </div>
+            <div class="bg-white rounded-xl p-4">
+              <div class="flex items-center gap-4 mb-4 pb-4 border-b">
+                <div id="req-avatar" class="w-16 h-16 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 text-white font-bold grid place-items-center text-2xl flex-shrink-0">บ</div>
+                <div class="flex-1 min-w-0">
+                  <div id="req-name" class="font-bold text-lg">นางสาวกัญญา ดวงดี</div>
+                  <div class="flex flex-wrap gap-2 mt-1">
+                    <span id="req-type-badge" class="text-xs px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-medium">🟣 ผู้ดูแลระบบ</span>
+                    <span id="req-position-badge" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">เจ้าหน้าที่อาวุโส</span>
+                  </div>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                <div>
+                  <div class="text-xs text-slate-500">🆔 รหัสพนักงาน</div>
+                  <div id="req-id" class="font-mono font-bold">01905</div>
+                </div>
+                <div>
+                  <div class="text-xs text-slate-500">💼 ตำแหน่ง</div>
+                  <div id="req-position" class="font-medium">เจ้าหน้าที่อาวุโส</div>
+                </div>
+                <div>
+                  <div class="text-xs text-slate-500">🏢 แผนก</div>
+                  <div id="req-dept" class="font-medium">EEE — Employee Experience Engagement</div>
+                </div>
+                <div>
+                  <div class="text-xs text-slate-500">👔 บทบาท</div>
+                  <div id="req-role" class="font-medium">🟣 ผู้ดูแลระบบ</div>
+                </div>
+                <div>
+                  <div class="text-xs text-slate-500">📧 อีเมล</div>
+                  <div id="req-email" class="font-medium text-indigo-600">kanya.d@tbkk-demo.local</div>
+                </div>
+                <div>
+                  <div class="text-xs text-slate-500">📱 เบอร์โทรศัพท์</div>
+                  <div id="req-phone" class="font-medium">098-111-2233</div>
+                </div>
+              </div>
+              <div id="req-extra" class="hidden mt-3 pt-3 border-t text-xs text-slate-500">
+                <div class="flex items-center gap-2">🎓 <span id="req-school"></span> · <span id="req-period"></span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 1: เวลา -->
+          <div class="bg-white rounded-2xl border p-5">
+            <h3 class="font-bold mb-1">🗓️ 1. ช่วงเวลาเดินทาง</h3>
+            <p class="text-xs text-slate-500 mb-4">ระบุวันที่ + เวลาออก และ วันที่ + เวลากลับ</p>
+            <div class="grid md:grid-cols-2 gap-4">
+              <!-- 🚗 ขาออก (Outbound) -->
+              <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
+                <div class="flex items-center gap-2 mb-3">
+                  <span class="px-2 py-1 bg-blue-600 text-white rounded-full text-xs font-bold">🚗 ขาออก</span>
+                  <span class="text-xs text-slate-600">วัน + เวลา ที่ออกเดินทาง</span>
+                </div>
+                <label class="text-sm font-medium">📅 วันที่ออก <span class="text-red-500">*</span></label>
+                <input type="text" id="start-date" required placeholder="วว/ดด/ปปปป" class="mt-1 w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                <label class="text-sm font-medium mt-3 block">🕐 เวลาออก <span class="text-red-500">*</span></label>
+                <input type="time" id="start-time" value="09:00" step="60" required class="mt-1 w-full border rounded-lg px-3 py-3 text-lg font-mono focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                <div class="text-[10px] text-slate-500 mt-1">💡 คลิกเพื่อเลือกเวลา (HH:MM)</div>
+              </div>
+              <!-- 🔄 ขากลับ (Return) -->
+              <div class="bg-amber-50 border border-amber-200 rounded-xl p-4">
+                <div class="flex items-center gap-2 mb-3">
+                  <span class="px-2 py-1 bg-amber-600 text-white rounded-full text-xs font-bold">🔄 ขากลับ</span>
+                  <span class="text-xs text-slate-600">วัน + เวลา ที่กลับถึง</span>
+                </div>
+                <label class="text-sm font-medium">📅 วันที่กลับ <span class="text-red-500">*</span></label>
+                <input type="text" id="end-date" required placeholder="วว/ดด/ปปปป" class="mt-1 w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-amber-500 outline-none bg-white">
+                <label class="text-sm font-medium mt-3 block">🕐 เวลากลับ <span class="text-red-500">*</span></label>
+                <input type="time" id="end-time" value="17:00" step="60" required class="mt-1 w-full border rounded-lg px-3 py-3 text-lg font-mono focus:ring-2 focus:ring-amber-500 outline-none bg-white">
+                <div class="text-[10px] text-slate-500 mt-1">💡 คลิกเพื่อเลือกเวลา (HH:MM)</div>
+              </div>
+            </div>
+            <div id="duration-info" class="mt-3 text-sm text-indigo-600 hidden">⏱️ ระยะเวลา: <span id="duration-text"></span></div>
+          </div>
+
+          <!-- Section 2: เส้นทาง + วัตถุประสงค์ -->
+          <div class="bg-white rounded-2xl border p-5">
+            <h3 class="font-bold mb-1">📍 2. เส้นทางและวัตถุประสงค์</h3>
+            <p class="text-xs text-slate-500 mb-4">ระบุเส้นทางทั้งขาไปและขากลับ พร้อมวัตถุประสงค์</p>
+
+            <!-- 🚗 ขาไป (Outbound) -->
+            <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 mb-3">
+              <div class="flex items-center gap-2 mb-3">
+                <span class="px-2 py-1 bg-indigo-600 text-white rounded-full text-xs font-bold">🚗 ขาไป</span>
+                <span class="text-xs text-slate-600">Outbound Trip</span>
+              </div>
+              <div class="grid md:grid-cols-2 gap-3">
+                <div>
+                  <label class="text-sm font-medium">ต้นทาง <span class="text-red-500">*</span></label>
+                  <input type="text" id="origin-out" value="บริษัท ทีบีเคเค (ประเทศไทย) จำกัด" required class="mt-1 w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                  <label class="text-sm font-medium">ปลายทาง <span class="text-red-500">*</span></label>
+                  <input type="text" id="destination" required oninput="syncReturnRoute()" placeholder="เช่น ลูกค้า XYZ สมุทรปราการ" class="mt-1 w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+              </div>
+            </div>
+
+            <!-- 🔄 ขากลับ (Return) -->
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-3">
+              <div class="flex items-center gap-2 mb-3 justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-1 bg-amber-600 text-white rounded-full text-xs font-bold">🔄 ขากลับ</span>
+                  <span class="text-xs text-slate-600">Return Trip</span>
+                </div>
+                <label class="flex items-center gap-2 text-xs text-slate-600">
+                  <input type="checkbox" id="same-route" checked onchange="toggleReturnRoute()">
+                  เส้นทางขากลับเหมือนขาไป (สลับต้นทาง-ปลายทาง)
+                </label>
+              </div>
+              <div class="grid md:grid-cols-2 gap-3">
+                <div>
+                  <label class="text-sm font-medium">ต้นทาง (ขากลับ)</label>
+                  <input type="text" id="origin-return" value="" readonly class="mt-1 w-full border rounded-lg px-3 py-2 bg-slate-100 focus:ring-2 focus:ring-indigo-500 outline-none">
+                  <div class="text-[10px] text-slate-500 mt-1">= ปลายทางขาไป (auto-sync)</div>
+                </div>
+                <div>
+                  <label class="text-sm font-medium">ปลายทาง (ขากลับ)</label>
+                  <input type="text" id="destination-return" value="บริษัท ทีบีเคเค (ประเทศไทย) จำกัด" readonly class="mt-1 w-full border rounded-lg px-3 py-2 bg-slate-100 focus:ring-2 focus:ring-indigo-500 outline-none">
+                  <div class="text-[10px] text-slate-500 mt-1">= ต้นทางขาไป (auto-sync)</div>
+                </div>
+              </div>
+              <div id="route-preview" class="mt-3 text-xs text-slate-700 bg-white rounded-lg p-3 border border-slate-200 hidden">
+                <div class="font-bold mb-1">📋 สรุปเส้นทาง</div>
+                <div>🚗 ขาไป: <b id="prev-out-from">-</b> → <b id="prev-out-to">-</b></div>
+                <div>🔄 ขากลับ: <b id="prev-ret-from">-</b> → <b id="prev-ret-to">-</b></div>
+              </div>
+            </div>
+
+            <div class="space-y-4">
+              <div class="hidden">
+                <label class="text-sm font-medium">ต้นทาง</label>
+                <input type="text" value="บริษัท ทีบีเคเค (ประเทศไทย) จำกัด" disabled class="mt-1 w-full border rounded-lg px-3 py-2 bg-slate-100 text-slate-500">
+              </div>
+              <div class="hidden">
+                <div class="mt-1 text-xs text-slate-500">💡 ระบุชื่อสถานที่และจังหวัดให้ชัดเจน</div>
+              </div>
+              <div>
+                <label class="text-sm font-medium">วัตถุประสงค์ <span class="text-red-500">*</span></label>
+                <select id="purpose-type" class="mt-1 w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 outline-none">
+                  <option value="">-- เลือกประเภท --</option>
+                  <option>ติดต่อลูกค้า / ประชุมกับลูกค้า</option>
+                  <option>อบรม / สัมมนา</option>
+                  <option>ส่งเอกสาร / ส่งสินค้า</option>
+                  <option>ตรวจสอบหน้างาน / โรงงาน</option>
+                  <option>ประชุมกับหน่วยงานราชการ</option>
+                  <option>อื่น ๆ (ระบุ)</option>
+                </select>
+                <textarea id="purpose-detail" placeholder="รายละเอียดเพิ่มเติม..." rows="2" class="mt-2 w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+              </div>
+              <div>
+                <label class="text-sm font-medium">ประเภทกิจ <span class="text-red-500">*</span></label>
+                <p class="text-xs text-slate-500 mt-1 mb-2">เลือกประเภทกิจของการเดินทางครั้งนี้</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <!-- กิจบริษัท -->
+                  <label class="relative border-2 border-slate-200 rounded-xl p-5 cursor-pointer hover:bg-blue-50 hover:border-blue-300 transition-all has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 has-[:checked]:shadow-lg">
+                    <input type="radio" name="trip-type" value="business" required checked class="absolute top-3 right-3">
+                    <div class="text-4xl mb-2">🏢</div>
+                    <div class="font-bold text-base">กิจบริษัท</div>
+                    <div class="text-xs text-slate-500 mt-1">ทำงานในนามบริษัท</div>
+                    <div class="mt-2 flex flex-wrap gap-1">
+                      <span class="text-[10px] px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full">✓ มีค่าเชื้อเพลิงให้</span>
+                      <span class="text-[10px] px-2 py-0.5 bg-blue-100 text-blue-700 rounded-full">✓ ไม่จำกัดงบ</span>
+                    </div>
+                  </label>
+                  <!-- กิจส่วนตัว -->
+                  <label class="relative border-2 border-slate-200 rounded-xl p-5 cursor-pointer hover:bg-amber-50 hover:border-amber-300 transition-all has-[:checked]:border-amber-600 has-[:checked]:bg-amber-50 has-[:checked]:shadow-lg">
+                    <input type="radio" name="trip-type" value="personal" required class="absolute top-3 right-3">
+                    <div class="text-4xl mb-2">👤</div>
+                    <div class="font-bold text-base">กิจส่วนตัว</div>
+                    <div class="text-xs text-slate-500 mt-1">ไม่เกี่ยวข้องกับงาน</div>
+                    <div class="mt-2 flex flex-wrap gap-1">
+                      <span class="text-[10px] px-2 py-0.5 bg-amber-100 text-amber-700 rounded-full">⚠ ไม่มีค่าเชื้อเพลิง</span>
+                      <span class="text-[10px] px-2 py-0.5 bg-amber-100 text-amber-700 rounded-full">⚠ ต้องอนุมัติพิเศษ</span>
+                    </div>
+                  </label>
+                </div>
+                <div id="trip-type-note" class="mt-2 text-xs text-slate-600 hidden p-2 bg-amber-50 border border-amber-200 rounded-lg">
+                  💡 <b>หมายเหตุ:</b> กิจส่วนตัว หัวหน้างานต้องพิจารณาเป็นกรณีพิเศษ และค่าใช้จ่ายเชื้อเพลิงต้องชำระเอง
+                </div>
+              </div>
+
+              <!-- Easy Pass -->
+              <div>
+                <label class="text-sm font-medium">🛣️ ต้องการ Easy Pass <span class="text-red-500">*</span></label>
+                <p class="text-xs text-slate-500 mt-1 mb-2">บัตร Easy Pass สำหรับชำระค่าทางด่วนอัตโนมัติ — ขอจาก EEG ก่อนออกเดินทาง</p>
+                <div class="grid grid-cols-2 gap-3">
+                  <label class="relative border-2 border-slate-200 rounded-xl p-4 cursor-pointer hover:bg-emerald-50 hover:border-emerald-300 transition-all has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 has-[:checked]:shadow-lg">
+                    <input type="radio" name="easypass" value="yes" required class="absolute top-3 right-3">
+                    <div class="flex items-center gap-3">
+                      <div class="text-3xl">✅</div>
+                      <div>
+                        <div class="font-bold text-base">เอา Easy Pass</div>
+                        <div class="text-xs text-slate-500 mt-0.5">EEG จะแนบบัตรไปกับรถ</div>
+                      </div>
+                    </div>
+                    <div class="mt-2 flex flex-wrap gap-1">
+                      <span class="text-[10px] px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full">🚗 ขับด่วน ไม่ต้องหยุด</span>
+                      <span class="text-[10px] px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded-full">💳 หักเงินอัตโนมัติ</span>
+                    </div>
+                  </label>
+                  <label class="relative border-2 border-slate-200 rounded-xl p-4 cursor-pointer hover:bg-slate-50 hover:border-slate-400 transition-all has-[:checked]:border-slate-700 has-[:checked]:bg-slate-50 has-[:checked]:shadow-lg">
+                    <input type="radio" name="easypass" value="no" required checked class="absolute top-3 right-3">
+                    <div class="flex items-center gap-3">
+                      <div class="text-3xl">❌</div>
+                      <div>
+                        <div class="font-bold text-base">ไม่เอา</div>
+                        <div class="text-xs text-slate-500 mt-0.5">จ่ายค่าทางด่วนเอง</div>
+                      </div>
+                    </div>
+                    <div class="mt-2 flex flex-wrap gap-1">
+                      <span class="text-[10px] px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full">💵 เงินสด / QR Pay</span>
+                      <span class="text-[10px] px-2 py-0.5 bg-slate-100 text-slate-600 rounded-full">📄 เก็บใบเสร็จเบิก</span>
+                    </div>
+                  </label>
+                </div>
+                <div id="easypass-note" class="mt-2 text-xs text-emerald-700 hidden p-2 bg-emerald-50 border border-emerald-200 rounded-lg">
+                  ✅ <b>บัตรพร้อมรถ:</b> EEG จะวางบัตร Easy Pass ไว้ในรถก่อนเดินทาง — กรุณานำกลับมาคืนเมื่อ Check-In
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section 3: รถและคนขับ -->
+          <div class="bg-white rounded-2xl border p-5">
+            <h3 class="font-bold mb-1">🚗 3. การขับและรถ</h3>
+            <p class="text-xs text-slate-500 mb-4">EEG/Admin จะจับคู่ คน + รถ ให้ตามที่คุณเลือกที่นี่</p>
+            <label class="text-sm font-medium">ประเภทการขับ <span class="text-red-500">*</span></label>
+            <div class="mt-1 grid md:grid-cols-2 gap-3">
+              <label class="border-2 border-slate-200 rounded-lg p-4 cursor-pointer hover:bg-slate-50 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50">
+                <input type="radio" name="drive" value="self" required class="hidden peer">
+                <div class="font-bold">🤚 ขับเอง</div>
+                <div class="text-sm text-slate-500 mt-1">EEG จะจัดสรรเฉพาะรถให้</div>
+                <div class="text-xs text-amber-700 mt-2 hidden peer-checked:block">⚠ ต้องมีใบขับขี่ที่ยังไม่หมดอายุ</div>
+              </label>
+              <label class="border-2 border-slate-200 rounded-lg p-4 cursor-pointer hover:bg-slate-50 has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50">
+                <input type="radio" name="drive" value="assign" required class="hidden peer">
+                <div class="font-bold">👨‍✈️ ต้องการให้หาคนขับให้ ⭐</div>
+                <div class="text-sm text-slate-500 mt-1">EEG จะจับคู่ คน + รถ พร้อมกัน</div>
+                <div class="text-xs text-emerald-700 mt-2 hidden peer-checked:block">✓ แนะนำสำหรับเดินทางทางไกล/หลายวัน</div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Section 4: ผู้ร่วมเดินทาง -->
+          <div class="bg-white rounded-2xl border p-5">
+            <h3 class="font-bold mb-1">👥 4. ผู้ร่วมเดินทาง</h3>
+            <p class="text-xs text-slate-500 mb-4">พิมพ์รหัสพนักงาน 5 หลัก ระบบจะดึงข้อมูลให้อัตโนมัติ (สูงสุด 12 คน)</p>
+            <div class="flex gap-2 mb-3">
+              <input type="text" id="passenger-input" maxlength="5" placeholder="รหัส 5 หลัก เช่น 00591" class="flex-1 border rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 outline-none">
+              <button type="button" onclick="addPassenger()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">+ เพิ่ม</button>
+            </div>
+            <div id="passenger-list" class="space-y-2"></div>
+            <div class="mt-3 text-xs text-slate-500">📋 รายชื่อทดสอบ: <button type="button" onclick="quickAdd('00591')" class="text-indigo-600 underline">00591</button>, <button type="button" onclick="quickAdd('00309')" class="text-indigo-600 underline">00309</button>, <button type="button" onclick="quickAdd('SD553')" class="text-indigo-600 underline">SD553</button>, <button type="button" onclick="quickAdd('00701')" class="text-indigo-600 underline">00701</button></div>
+          </div>
+
+          <div class="bg-amber-50 border border-amber-200 rounded-2xl p-5">
+            <h3 class="font-bold mb-2">📤 ผู้อนุมัติที่จะได้รับ Magic Link</h3>
+            <div class="space-y-2 text-sm">
+              <div class="flex items-center gap-3 p-2 bg-white rounded-lg">
+                <div class="w-8 h-8 rounded-full bg-orange-200 grid place-items-center font-bold text-orange-700">A1</div>
+                <div class="flex-1">
+                  <div class="font-medium"><span id="apv1-name">นายปรีชา ก้องเกียรติ</span> (Approver 1)</div>
+                  <div class="text-xs text-slate-500">หัวหน้า <span id="apv1-dept">EEE</span> · <span id="apv1-email">somchai.j@tbkk.co.th</span></div>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 p-2 bg-white rounded-lg">
+                <div class="w-8 h-8 rounded-full bg-orange-200 grid place-items-center font-bold text-orange-700">A2</div>
+                <div class="flex-1">
+                  <div class="font-medium"><span id="apv2-name">นางสาวธารทิพย์ พงษ์ภัทร</span> (Approver 2)</div>
+                  <div class="text-xs text-slate-500">Manager <span id="apv2-dept">EEE</span> · <span id="apv2-email">suda@tbkk.co.th</span></div>
+                </div>
+              </div>
+            </div>
+            <div class="mt-3 text-xs text-amber-800">⚡ ใช้กฎ First-Come, First-Served (ใครคลิกอนุมัติก่อนถือว่าผ่าน)</div>
+          </div>
+
+          <!-- Submit -->
+          <div class="flex gap-2 sticky bottom-0 bg-white p-4 -mx-6 md:-mx-8 border-t shadow-lg">
+            <button type="button" onclick="resetForm()" class="px-5 py-2.5 border rounded-lg hover:bg-slate-50">ล้างข้อมูล</button>
+            <button type="button" onclick="saveAsDraft()" class="px-5 py-2.5 border rounded-lg hover:bg-slate-50">💾 บันทึก Draft</button>
+            <button type="submit" class="flex-1 px-5 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-bold">ส่งคำขอ →</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ============ PAGE: MY REQUESTS ============ -->
+      <section data-page="my-requests" class="page hidden">
+        <h1 class="text-2xl font-bold">📋 คำขอของฉัน</h1>
+        <p class="text-slate-500">ติดตามสถานะคำขอออกนอกสถานที่ทั้งหมด <span class="text-xs ml-2">📡 จาก /api/offsite-requests</span></p>
+
+        <div id="my-filters" class="mt-4 flex flex-wrap gap-2"></div>
+
+        <div id="my-requests-list" class="mt-6 space-y-3">
+          <div class="text-center py-10 text-slate-400">⏳ กำลังโหลดจาก API...</div>
+        </div>
+      </section>
+
+      <!-- ============ PAGE: SUBMITTED (รอหัวหน้าอนุมัติ) ============ -->
+      <section data-page="submitted" class="page hidden">
+        <div class="max-w-3xl mx-auto">
+          <!-- Success Banner -->
+          <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-2xl p-6 mb-4">
+            <div class="text-5xl mb-2">✓</div>
+            <h1 class="text-2xl font-bold">ส่งคำขอสำเร็จ!</h1>
+            <p class="opacity-90 mt-1">รหัสคำขอ: <b id="submitted-id" class="mono text-xl">OS-XXXXXX-XXXX</b></p>
+            <p class="opacity-80 text-sm mt-1">📡 บันทึกใน API: <code class="bg-white/15 px-2 py-0.5 rounded text-xs">POST /api/offsite-requests</code></p>
+          </div>
+
+          <!-- Status Card -->
+          <div class="bg-white border-2 border-amber-300 rounded-2xl p-5 mb-4">
+            <div class="flex items-center gap-3 mb-3">
+              <div class="w-12 h-12 rounded-full bg-amber-100 grid place-items-center text-2xl animate-pulse">⏳</div>
+              <div>
+                <div class="font-bold text-amber-900">รอหัวหน้างานอนุมัติ</div>
+                <div class="text-xs text-amber-700">ระบบส่ง Magic Link ไปยังผู้อนุมัติแล้ว — รอการตอบรับ</div>
+              </div>
+              <span class="ml-auto px-3 py-1 bg-amber-200 text-amber-900 rounded-full text-xs font-bold">Pending</span>
+            </div>
+
+            <!-- Timeline สถานะ -->
+            <div class="relative pl-6 space-y-3 mt-4 before:absolute before:left-1.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
+              <div class="relative">
+                <div class="absolute -left-5 top-1 w-3 h-3 rounded-full bg-emerald-500 ring-2 ring-emerald-100"></div>
+                <div class="text-sm font-bold">✓ ส่งคำขอแล้ว</div>
+                <div class="text-xs text-slate-500" id="submitted-time">เมื่อกี้</div>
+              </div>
+              <div class="relative">
+                <div class="absolute -left-5 top-1 w-3 h-3 rounded-full bg-amber-500 ring-2 ring-amber-100 animate-pulse"></div>
+                <div class="text-sm font-bold text-amber-700">⏳ รอหัวหน้าอนุมัติ (ขั้นปัจจุบัน)</div>
+                <div class="text-xs text-slate-500">Magic Link หมดอายุใน 24 ชม.</div>
+              </div>
+              <div class="relative">
+                <div class="absolute -left-5 top-1 w-3 h-3 rounded-full bg-slate-300"></div>
+                <div class="text-sm text-slate-400">○ รอ EEG จัดสรร คน+รถ</div>
+              </div>
+              <div class="relative">
+                <div class="absolute -left-5 top-1 w-3 h-3 rounded-full bg-slate-300"></div>
+                <div class="text-sm text-slate-400">○ รปภ. Check-Out</div>
+              </div>
+              <div class="relative">
+                <div class="absolute -left-5 top-1 w-3 h-3 rounded-full bg-slate-300"></div>
+                <div class="text-sm text-slate-400">○ รปภ. Check-In + ปิดงาน</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Approvers Card -->
+          <div class="bg-white border rounded-2xl p-5 mb-4">
+            <h3 class="font-bold mb-3">📤 ผู้อนุมัติ (Approvers)</h3>
+            <p class="text-xs text-slate-500 mb-3">⚡ ใช้กฎ First-Come, First-Served — ใครคลิกอนุมัติก่อนถือว่าผ่าน</p>
+
+            <div class="space-y-2">
+              <!-- Approver 1 -->
+              <div class="flex items-center gap-3 p-3 border border-orange-200 bg-orange-50 rounded-xl">
+                <div class="w-12 h-12 rounded-full bg-orange-500 text-white grid place-items-center font-bold text-lg">A1</div>
+                <div class="flex-1 min-w-0">
+                  <div class="font-bold" id="sub-apv1-name">นายปรีชา ก้องเกียรติ</div>
+                  <div class="text-xs text-slate-600">Approver 1 (ลำดับที่ 1)</div>
+                  <div class="text-xs text-slate-500 mt-1">📧 <a href="#" id="sub-apv1-email" class="text-indigo-600 hover:underline">preecha.k@tbkk-demo.local</a></div>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs text-amber-700 font-bold flex items-center gap-1 justify-end">
+                    <span class="inline-block w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                    รอคลิก Magic Link
+                  </div>
+                  <div class="text-[10px] text-slate-500 mt-1">📨 ส่ง Email + LINE + Teams</div>
+                </div>
+              </div>
+
+              <!-- Approver 2 -->
+              <div class="flex items-center gap-3 p-3 border border-orange-200 bg-orange-50 rounded-xl">
+                <div class="w-12 h-12 rounded-full bg-orange-500 text-white grid place-items-center font-bold text-lg">A2</div>
+                <div class="flex-1 min-w-0">
+                  <div class="font-bold" id="sub-apv2-name">นางสาวธารทิพย์ พงษ์ภัทร</div>
+                  <div class="text-xs text-slate-600">Approver 2 (ลำดับที่ 2)</div>
+                  <div class="text-xs text-slate-500 mt-1">📧 <a href="#" id="sub-apv2-email" class="text-indigo-600 hover:underline">thantip.p@tbkk-demo.local</a></div>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs text-amber-700 font-bold flex items-center gap-1 justify-end">
+                    <span class="inline-block w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                    รอคลิก Magic Link
+                  </div>
+                  <div class="text-[10px] text-slate-500 mt-1">📨 ส่ง Email + LINE + Teams</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Magic Link + QR Code -->
+          <div class="bg-gradient-to-br from-indigo-50 to-purple-50 border-2 border-indigo-200 rounded-2xl p-5 mb-4">
+            <h3 class="font-bold mb-3">🔗 Magic Link สำหรับอนุมัติ</h3>
+            <p class="text-xs text-slate-600 mb-3">ระบบส่งลิงก์นี้ไปยังหัวหน้าทาง Email / LINE / Teams — หัวหน้าคลิกได้ทันที <b>ไม่ต้อง Log-in</b></p>
+
+            <div class="grid md:grid-cols-3 gap-4 items-center">
+              <!-- QR Code -->
+              <div class="text-center">
+                <div class="bg-white rounded-xl p-3 inline-block shadow-sm border">
+                  <img id="magic-qr" src="" alt="QR Code" class="w-40 h-40">
+                </div>
+                <div class="text-xs text-slate-500 mt-2">📱 สแกน QR ด้วยมือถือ</div>
+              </div>
+
+              <!-- Link + Buttons -->
+              <div class="md:col-span-2 space-y-3">
+                <div>
+                  <label class="text-xs text-slate-500 font-medium">🔗 URL Magic Link</label>
+                  <div class="mt-1 flex gap-2">
+                    <input id="magic-link-url" type="text" readonly value="" class="flex-1 px-3 py-2 border rounded-lg bg-white font-mono text-xs">
+                    <button onclick="copyMagicLink()" class="px-3 py-2 bg-slate-900 text-white rounded-lg text-xs hover:bg-slate-700">📋 Copy</button>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <a id="magic-link-open" href="supervisor.html" target="_blank" class="px-4 py-3 bg-emerald-600 text-white rounded-lg text-sm font-bold hover:bg-emerald-500 text-center">
+                    ✓ จำลอง: หัวหน้าเปิดลิงก์
+                  </a>
+                  <button onclick="resendMagicLink()" class="px-4 py-3 bg-white border rounded-lg text-sm hover:bg-slate-50">
+                    📨 ส่งลิงก์ใหม่
+                  </button>
+                </div>
+
+                <div class="text-xs text-slate-500 bg-white/60 rounded p-2">
+                  ⏰ <b>หมดอายุ:</b> <span id="magic-link-expiry"></span> · 🎯 First-Come First-Served
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Request Summary -->
+          <div class="bg-slate-50 border rounded-2xl p-5 mb-4">
+            <h3 class="font-bold mb-3">📋 สรุปคำขอที่ส่ง</h3>
+            <div id="submitted-summary" class="text-sm space-y-1"></div>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex flex-wrap gap-2">
+            <button onclick="checkApprovalStatus()" class="flex-1 px-5 py-3 bg-indigo-600 text-white rounded-lg font-bold hover:bg-indigo-700">
+              🔄 รีเฟรชสถานะ
+            </button>
+            <button onclick="goto('my-requests')" class="px-5 py-3 border rounded-lg hover:bg-white">
+              📋 คำขอทั้งหมด
+            </button>
+            <button onclick="goto('new-request'); document.getElementById('request-form').reset();" class="px-5 py-3 border rounded-lg hover:bg-white">
+              + สร้างใหม่
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ PAGE: DETAIL ============ -->
+      <section data-page="detail" class="page hidden">
+        <div class="flex items-center gap-3 mb-2">
+          <button onclick="goto('my-requests')" class="text-slate-500 hover:text-slate-700">← กลับ</button>
+        </div>
+        <div class="flex items-center gap-3 mb-1">
+          <h1 class="text-2xl font-bold">#OS-202605-0011</h1>
+          <span class="badge-driving px-3 py-1 rounded-full text-xs font-bold">กำลังใช้งาน</span>
+        </div>
+        <p class="text-slate-500">ลูกค้า XYZ จังหวัดสมุทรปราการ</p>
+
+        <div class="mt-6 grid lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 space-y-4">
+            <!-- Trip Info -->
+            <div class="bg-white rounded-2xl border p-5">
+              <h3 class="font-bold mb-3">📋 ข้อมูลคำขอ</h3>
+              <div class="grid md:grid-cols-2 gap-4 text-sm">
+                <div><div class="text-slate-500">วันที่เริ่มต้น</div><div class="font-bold">22 พ.ค. 2569 09:00 น.</div></div>
+                <div><div class="text-slate-500">วันที่สิ้นสุด</div><div class="font-bold">23 พ.ค. 2569 17:00 น.</div></div>
+                <div><div class="text-slate-500">ปลายทาง</div><div class="font-bold">ลูกค้า XYZ จ.สมุทรปราการ</div></div>
+                <div><div class="text-slate-500">วัตถุประสงค์</div><div class="font-bold">อบรมการใช้งานระบบ ERP</div></div>
+                <div><div class="text-slate-500">ประเภทการขับ</div><div class="font-bold">ต้องการให้หาคนขับ ⭐</div></div>
+                <div><div class="text-slate-500">ประเภทการเดินทาง</div><div class="font-bold">กิจบริษัท</div></div>
+              </div>
+            </div>
+
+            <!-- Assigned -->
+            <div class="bg-gradient-to-br from-emerald-50 to-teal-50 border-2 border-emerald-200 rounded-2xl p-5">
+              <h3 class="font-bold mb-3 text-emerald-800">✅ EEG จัดสรรแล้ว</h3>
+              <div class="grid md:grid-cols-2 gap-3">
+                <div class="bg-white rounded-xl p-3 flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 text-white font-bold grid place-items-center">D1</div>
+                  <div class="flex-1">
+                    <div class="text-xs text-slate-500">คนขับ</div>
+                    <div class="font-bold">นายมานพ สมจิตร</div>
+                    <div class="text-xs">📱 0xx-xxx-xxxx</div>
+                  </div>
+                </div>
+                <div class="bg-white rounded-xl p-3 flex items-center gap-3">
+                  <div class="w-12 h-12 rounded bg-rose-100 grid place-items-center text-2xl">🚗</div>
+                  <div class="flex-1">
+                    <div class="text-xs text-slate-500">รถที่จัดสรร</div>
+                    <div class="font-bold">9กง-4153 <span class="text-xs text-slate-500 font-normal">(ชลบุรี)</span></div>
+                    <div class="text-xs">MITSUBISHI Xpander · 7 ที่นั่ง</div>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-3 text-xs text-slate-600">จัดสรรโดย <b>นางสาวกัญญา ดวงดี (EEG/Admin)</b> เมื่อ 21 พ.ค. 17:05 น.</div>
+            </div>
+
+            <!-- Passengers -->
+            <div class="bg-white rounded-2xl border p-5">
+              <h3 class="font-bold mb-3">👥 ผู้ร่วมเดินทาง (4 คน)</h3>
+              <div class="space-y-2 text-sm">
+                <div class="flex items-center gap-2 p-2 bg-slate-50 rounded"><div class="w-7 h-7 rounded-full bg-indigo-200 grid place-items-center font-bold text-xs">ก</div>นางสาวกัญญา ดวงดี (01905) — EEE [ผู้ขอ]</div>
+                <div class="flex items-center gap-2 p-2 bg-slate-50 rounded"><div class="w-7 h-7 rounded-full bg-indigo-200 grid place-items-center font-bold text-xs">ภ</div>นายภาคิน สุวรรณ (SD553) — EEE</div>
+                <div class="flex items-center gap-2 p-2 bg-slate-50 rounded"><div class="w-7 h-7 rounded-full bg-indigo-200 grid place-items-center font-bold text-xs">พ</div>นางสาวพิมพ์ใจ เจริญสุข (00309) — EEE</div>
+                <div class="flex items-center gap-2 p-2 bg-slate-50 rounded"><div class="w-7 h-7 rounded-full bg-indigo-200 grid place-items-center font-bold text-xs">ก</div>นางสาวกานต์ ใจงาม (00701) — HR</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Timeline -->
+          <div class="bg-white rounded-2xl border p-5">
+            <h3 class="font-bold mb-4">⏱️ Timeline สถานะ</h3>
+            <div class="relative pl-6 space-y-5 before:absolute before:left-1.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
+              <div class="relative">
+                <div class="timeline-dot bg-emerald-500 absolute -left-[19px] top-1.5 ring-4 ring-emerald-100"></div>
+                <div class="font-bold text-sm">สร้างคำขอ</div>
+                <div class="text-xs text-slate-500">21 พ.ค. 16:38 น.</div>
+              </div>
+              <div class="relative">
+                <div class="timeline-dot bg-emerald-500 absolute -left-[19px] top-1.5 ring-4 ring-emerald-100"></div>
+                <div class="font-bold text-sm">หัวหน้าอนุมัติ</div>
+                <div class="text-xs text-slate-500">21 พ.ค. 16:42 น. (4 นาที)</div>
+                <div class="text-xs text-emerald-600 mt-1">✓ นายปรีชา ก้องเกียรติ (FCFS)</div>
+              </div>
+              <div class="relative">
+                <div class="timeline-dot bg-emerald-500 absolute -left-[19px] top-1.5 ring-4 ring-emerald-100"></div>
+                <div class="font-bold text-sm">EEG จัดสรร คน + รถ</div>
+                <div class="text-xs text-slate-500">21 พ.ค. 17:05 น. (23 นาที)</div>
+                <div class="text-xs text-emerald-600 mt-1">✓ จับคู่ มานพ สมจิตร + 9กง-4153</div>
+              </div>
+              <div class="relative">
+                <div class="timeline-dot bg-emerald-500 absolute -left-[19px] top-1.5 ring-4 ring-emerald-100"></div>
+                <div class="font-bold text-sm">รปภ. Check-Out</div>
+                <div class="text-xs text-slate-500">22 พ.ค. 08:55 น.</div>
+                <div class="text-xs text-emerald-600 mt-1">📍 ไมล์ออก 45,231 km · 4 รูป</div>
+              </div>
+              <div class="relative">
+                <div class="timeline-dot bg-indigo-500 absolute -left-[19px] top-1.5 ring-4 ring-indigo-100 animate-pulse"></div>
+                <div class="font-bold text-sm text-indigo-700">กำลังเดินทาง...</div>
+                <div class="text-xs text-slate-500">ขณะนี้</div>
+              </div>
+              <div class="relative">
+                <div class="timeline-dot bg-slate-300 absolute -left-[19px] top-1.5"></div>
+                <div class="font-medium text-sm text-slate-400">รปภ. Check-In</div>
+                <div class="text-xs text-slate-400">ยังไม่ดำเนินการ</div>
+              </div>
+              <div class="relative">
+                <div class="timeline-dot bg-slate-300 absolute -left-[19px] top-1.5"></div>
+                <div class="font-medium text-sm text-slate-400">ปิดงาน</div>
+                <div class="text-xs text-slate-400">ยังไม่ดำเนินการ</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ PAGE: VEHICLE (เดิม) ============ -->
+      <section data-page="vehicle" class="page hidden">
+        <h1 class="text-2xl font-bold">🚗 ขอใช้รถปกติ</h1>
+        <p class="text-slate-500">สำหรับการใช้รถภายในวัน — ไม่ต้องการคนขับสำรอง</p>
+        <div class="mt-6 bg-amber-50 border border-amber-300 rounded-2xl p-6 text-center">
+          <div class="text-4xl mb-2">🚧</div>
+          <div class="font-bold">เปิดในระบบ Vehicle System เดิม</div>
+          <div class="text-sm text-slate-600 mt-1">ฟอร์มนี้อยู่ในระบบหลักที่ e-pep.tbkk.co.th</div>
+        </div>
+      </section>
+
+      <!-- ============ PAGE: PROFILE ============ -->
+      <section data-page="profile" class="page hidden">
+        <h1 class="text-2xl font-bold">👤 โปรไฟล์ของฉัน</h1>
+
+        <div class="mt-6 bg-white rounded-2xl border p-5">
+          <div class="flex items-center gap-4 mb-4">
+            <div id="prof-avatar" class="w-20 h-20 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 text-white text-2xl font-bold grid place-items-center">บ</div>
+            <div class="flex-1">
+              <div id="prof-name" class="text-xl font-bold">นางสาวกัญญา ดวงดี</div>
+              <div id="prof-dept" class="text-slate-500">รหัส 01905 · EEE — Employee Experience Engagement</div>
+              <div id="prof-contact" class="text-xs text-slate-400 mt-1">benjamast@tbkk.co.th · 098-765-4321</div>
+              <div class="mt-2"><span id="prof-role" class="px-2 py-1 bg-indigo-100 text-indigo-700 rounded text-xs font-medium">EEG/Admin</span></div>
+            </div>
+          </div>
+          <div class="text-xs text-slate-500">เข้าสู่ระบบเมื่อ: <span id="prof-login">--</span></div>
+        </div>
+
+        <div class="mt-4 bg-white rounded-2xl border p-5">
+          <h3 class="font-bold mb-3">🔐 เปลี่ยนรหัสผ่าน</h3>
+          <div class="space-y-3 max-w-md">
+            <div>
+              <label class="text-sm font-medium">รหัสผ่านปัจจุบัน (PIN 4 หลัก)</label>
+              <input type="password" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" placeholder="••••" class="mt-1 w-full border rounded-lg px-3 py-2 font-mono tracking-widest text-center">
+            </div>
+            <div>
+              <label class="text-sm font-medium">รหัสผ่านใหม่ (PIN 4 หลัก)</label>
+              <input type="password" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" placeholder="••••" class="mt-1 w-full border rounded-lg px-3 py-2 font-mono tracking-widest text-center">
+            </div>
+            <div>
+              <label class="text-sm font-medium">ยืนยันรหัสผ่านใหม่</label>
+              <input type="password" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" placeholder="••••" class="mt-1 w-full border rounded-lg px-3 py-2 font-mono tracking-widest text-center">
+            </div>
+            <button onclick="toast('success', 'เปลี่ยนรหัสผ่านสำเร็จ')" class="px-5 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">บันทึก</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<script>
+// ============ Session / Login Guard ============
+const sessionRaw = localStorage.getItem('TBKK_SESSION');
+if (!sessionRaw) {
+  // No login → redirect to login page
+  location.href = 'index.html';
+}
+let SESSION = {};
+try { SESSION = JSON.parse(sessionRaw); } catch(e) { location.href = 'index.html'; }
+
+// Refresh from latest ACCOUNTS data (in case names were updated)
+try {
+  const accs = JSON.parse(localStorage.getItem('TBKK_ACCOUNTS') || '{}');
+  if (accs[SESSION.id]) {
+    Object.assign(SESSION, accs[SESSION.id], { id: SESSION.id, loginAt: SESSION.loginAt });
+  }
+} catch(e) {}
+
+function applySession() {
+  if (!SESSION || !SESSION.id) return;
+  const initial = SESSION.initial || SESSION.name?.[0] || '?';
+  const gradFrom = SESSION.avatarFrom || '#6366f1';
+  const gradTo = SESSION.avatarTo || '#8b5cf6';
+  const avatarStyle = `background: linear-gradient(135deg, ${gradFrom}, ${gradTo});`;
+
+  // Sidebar
+  document.getElementById('side-avatar').setAttribute('style', avatarStyle);
+  document.getElementById('side-avatar').textContent = initial;
+  document.getElementById('side-name').textContent = SESSION.name || '';
+  document.getElementById('side-dept').textContent = `${SESSION.deptCode || ''} · ${SESSION.id}`;
+
+  // Mobile topbar
+  const mob = document.getElementById('mobile-avatar');
+  if (mob) { mob.setAttribute('style', avatarStyle); mob.textContent = initial; }
+
+  // Welcome on dashboard
+  document.getElementById('welcome-name').textContent = SESSION.name?.replace(/^(นาย|นางสาว|นาง)/,'') || '';
+  document.getElementById('welcome-meta').textContent = `${SESSION.deptCode || ''} · ${SESSION.id}`;
+
+  // Requester on form — แสดงข้อมูลครบทุกฟิลด์
+  const ra = document.getElementById('req-avatar');
+  if (ra) { ra.setAttribute('style', avatarStyle); ra.textContent = initial; }
+  const rn = document.getElementById('req-name'); if (rn) rn.textContent = SESSION.name || '';
+  const rid = document.getElementById('req-id'); if (rid) rid.textContent = SESSION.id || '';
+  const rpos = document.getElementById('req-position'); if (rpos) rpos.textContent = SESSION.position || '-';
+  const rposBadge = document.getElementById('req-position-badge'); if (rposBadge) rposBadge.textContent = SESSION.position || '-';
+  const rdept = document.getElementById('req-dept');
+  if (rdept) {
+    const code = SESSION.deptCode || SESSION.dept || '';
+    const full = SESSION.dept_full || '';
+    // ถ้ามีชื่อเต็มและไม่ใช่ตัวเดียวกับ code → แสดงทั้งคู่
+    rdept.textContent = (full && full !== code) ? `${code} — ${full}` : code;
+  }
+  const remail = document.getElementById('req-email'); if (remail) remail.textContent = SESSION.email || '-';
+  const rphone = document.getElementById('req-phone'); if (rphone) rphone.textContent = SESSION.phone || '-';
+
+  // Role + Type badge with color
+  const typeLabels = {
+    admin: { txt: '🟣 ผู้ดูแลระบบ', cls: 'bg-indigo-100 text-indigo-700' },
+    supervisor: { txt: '🟠 หัวหน้างาน', cls: 'bg-orange-100 text-orange-700' },
+    regular: { txt: '🔵 พนักงานประจำ', cls: 'bg-blue-100 text-blue-700' },
+    intern: { txt: '🟢 เด็กฝึกงาน', cls: 'bg-emerald-100 text-emerald-700' },
+    security: { txt: '🔴 รปภ.', cls: 'bg-rose-100 text-rose-700' }
+  };
+  const empType = SESSION.type || (SESSION.role === 'Supervisor' ? 'supervisor' : SESSION.role === 'EEG/Admin' ? 'admin' : SESSION.role === 'Intern' ? 'intern' : 'regular');
+  const tInfo = typeLabels[empType] || typeLabels.regular;
+  const rrole = document.getElementById('req-role'); if (rrole) rrole.textContent = tInfo.txt;
+  const rtypeBadge = document.getElementById('req-type-badge');
+  if (rtypeBadge) {
+    rtypeBadge.textContent = tInfo.txt;
+    rtypeBadge.className = `text-xs px-2 py-0.5 rounded-full font-medium ${tInfo.cls}`;
+  }
+
+  // Extra info for interns
+  const rExtra = document.getElementById('req-extra');
+  if (rExtra && SESSION.school) {
+    rExtra.classList.remove('hidden');
+    document.getElementById('req-school').textContent = SESSION.school;
+    document.getElementById('req-period').textContent = SESSION.period || '';
+  }
+
+  // Approvers
+  if (SESSION.approver1) {
+    document.getElementById('apv1-name').textContent = SESSION.approver1;
+    document.getElementById('apv1-dept').textContent = SESSION.deptCode || '';
+    document.getElementById('apv1-email').textContent = SESSION.approver1Email || '';
+  }
+  if (SESSION.approver2) {
+    document.getElementById('apv2-name').textContent = SESSION.approver2;
+    document.getElementById('apv2-dept').textContent = SESSION.deptCode || '';
+    document.getElementById('apv2-email').textContent = SESSION.approver2Email || '';
+  }
+
+  // Profile
+  const pa = document.getElementById('prof-avatar');
+  if (pa) { pa.setAttribute('style', avatarStyle); pa.textContent = initial; }
+  const pn = document.getElementById('prof-name'); if (pn) pn.textContent = SESSION.name || '';
+  const pd = document.getElementById('prof-dept'); if (pd) pd.textContent = `รหัส ${SESSION.id} · ${SESSION.dept || ''}`;
+  const pc = document.getElementById('prof-contact'); if (pc) pc.textContent = `${SESSION.email || ''} · ${SESSION.phone || ''}`;
+  const pr = document.getElementById('prof-role');
+  if (pr) {
+    pr.textContent = SESSION.role || 'Employee';
+    if (SESSION.role === 'EEG/Admin') pr.className = 'px-2 py-1 bg-indigo-100 text-indigo-700 rounded text-xs font-medium';
+    else if (SESSION.role === 'Supervisor') pr.className = 'px-2 py-1 bg-orange-100 text-orange-700 rounded text-xs font-medium';
+    else pr.className = 'px-2 py-1 bg-blue-100 text-blue-700 rounded text-xs font-medium';
+  }
+  const pl = document.getElementById('prof-login');
+  if (pl && SESSION.loginAt) {
+    const d = new Date(SESSION.loginAt);
+    pl.textContent = d.toLocaleString('th-TH');
+  }
+
+  // Show Admin links only for EEG/Admin role
+  if (SESSION.role === 'EEG/Admin' || SESSION.role === 'EEG-Admin') {
+    document.getElementById('link-dashboard')?.classList.remove('hidden');
+    document.getElementById('link-master')?.classList.remove('hidden');
+    document.getElementById('link-eeg')?.classList.remove('hidden');
+  }
+
+  document.title = `${SESSION.name || 'Employee'} | Off-site Request`;
+}
+
+function logout() {
+  if (confirm('ออกจากระบบ?')) {
+    localStorage.removeItem('TBKK_SESSION');
+    location.href = 'index.html';
+  }
+}
+
+applySession();
+
+// 📡 โหลด "คำขอล่าสุดของฉัน" + KPI จาก API (filter เฉพาะของ user ที่ Login)
+async function loadMyRecentRequests() {
+  const container = document.getElementById('recent-requests');
+  try {
+    const all = await DB.list('offsite-requests');
+    const mine = (Array.isArray(all) ? all : []).filter(r => r.requester_id === SESSION.id);
+
+    // Update KPI cards
+    const activeCount = mine.filter(r => ['Pending','Approved','Assigned','InProgress'].includes(r.status)).length;
+    const completedCount = mine.filter(r => r.status === 'Completed').length;
+    const thisMonth = new Date().getMonth();
+    const monthCount = mine.filter(r => r.start_datetime && new Date(r.start_datetime).getMonth() === thisMonth).length;
+    const totalKm = mine.filter(r => r.checkin_mileage && r.checkout_mileage).reduce((s,r) => s + (r.checkin_mileage - r.checkout_mileage), 0);
+    const kpiActive = document.getElementById('kpi-active'); if (kpiActive) kpiActive.textContent = activeCount;
+    const kpiActiveMeta = document.getElementById('kpi-active-meta');
+    if (kpiActiveMeta) {
+      const pending = mine.filter(r => r.status === 'Pending').length;
+      const inProgress = mine.filter(r => r.status === 'InProgress').length;
+      kpiActiveMeta.textContent = `รออนุมัติ ${pending} · ใช้งาน ${inProgress}`;
+    }
+    const kpiMonth = document.getElementById('kpi-month'); if (kpiMonth) kpiMonth.textContent = monthCount;
+    const kpiKm = document.getElementById('kpi-km'); if (kpiKm) kpiKm.innerHTML = `${totalKm.toLocaleString()} <span class="text-base font-normal text-slate-500">km</span>`;
+
+    if (!container) return;
+    if (mine.length === 0) {
+      container.innerHTML = `
+        <div class="text-center py-10">
+          <div class="text-5xl mb-2">📭</div>
+          <div class="font-bold text-slate-700">ยังไม่มีคำขอ</div>
+          <div class="text-sm text-slate-500 mt-1">คุณยังไม่ได้สร้างคำขอออกนอกสถานที่</div>
+          <button onclick="goto('new-request')" class="mt-4 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700">+ สร้างคำขอแรกของคุณ</button>
+        </div>`;
+      return;
+    }
+    // Sort by request_id desc, take latest 5
+    mine.sort((a,b) => (b.request_id||'').localeCompare(a.request_id||''));
+    const latest = mine.slice(0, 5);
+    const statusBadge = (s) => ({
+      'Pending': '<span class="badge-pending px-2 py-1 rounded text-xs font-medium">รอหัวหน้า</span>',
+      'Approved': '<span class="badge-eeg px-2 py-1 rounded text-xs font-medium">รอ EEG</span>',
+      'Assigned': '<span class="badge-approved px-2 py-1 rounded text-xs font-medium">จัดสรรแล้ว</span>',
+      'InProgress': '<span class="badge-driving px-2 py-1 rounded text-xs font-medium">กำลังใช้งาน</span>',
+      'Completed': '<span class="badge-done px-2 py-1 rounded text-xs font-medium">เสร็จสิ้น</span>',
+      'Rejected': '<span class="badge-reject px-2 py-1 rounded text-xs font-medium">ปฏิเสธ</span>',
+      'Cancelled': '<span class="badge-cancel px-2 py-1 rounded text-xs font-medium">ยกเลิก</span>'
+    }[s] || `<span class="badge-pending px-2 py-1 rounded text-xs">${s}</span>`);
+    container.innerHTML = latest.map(r => `
+      <div class="flex items-center gap-3 p-3 rounded-lg hover:bg-slate-50 cursor-pointer border" onclick="goto('detail')">
+        ${statusBadge(r.status)}
+        <div class="flex-1 min-w-0">
+          <div class="font-medium truncate">#${r.request_id} — ${r.destination||'-'}</div>
+          <div class="text-xs text-slate-500">${r.start_datetime||''} → ${r.end_datetime||''}</div>
+        </div>
+        <span class="text-slate-400">→</span>
+      </div>`).join('');
+  } catch (e) {
+    console.error(e);
+    container.innerHTML = `<div class="text-center py-6 text-rose-500 text-sm">❌ โหลดจาก API ไม่ได้</div>`;
+  }
+}
+loadMyRecentRequests();
+
+// ====== โหลด "คำขอของฉัน" ทั้งหมดจาก API + Filter ======
+let allMyRequests = [];
+let activeStatusFilter = '';
+
+async function loadMyRequestsPage() {
+  try {
+    const all = await DB.list('offsite-requests');
+    allMyRequests = (Array.isArray(all) ? all : []).filter(r => r.requester_id === SESSION.id);
+    renderMyRequestsPage();
+  } catch (e) {
+    document.getElementById('my-requests-list').innerHTML = `<div class="text-center py-6 text-rose-500">❌ โหลดไม่ได้: ${e.message}</div>`;
+  }
+}
+
+function renderMyRequestsPage() {
+  const list = document.getElementById('my-requests-list');
+  const filters = document.getElementById('my-filters');
+  if (!list || !filters) return;
+
+  // Filter pills with counts
+  const statuses = [
+    { key:'', label:'ทั้งหมด' },
+    { key:'Pending', label:'รออนุมัติ' },
+    { key:'Approved', label:'รอ EEG' },
+    { key:'InProgress', label:'กำลังใช้งาน' },
+    { key:'Completed', label:'เสร็จสิ้น' },
+    { key:'Rejected', label:'ปฏิเสธ' }
+  ];
+  filters.innerHTML = statuses.map(s => {
+    const count = s.key ? allMyRequests.filter(r => r.status === s.key).length : allMyRequests.length;
+    const isActive = s.key === activeStatusFilter;
+    return `<button onclick="filterMyStatus('${s.key}')" class="px-3 py-1.5 ${isActive?'bg-slate-900 text-white':'bg-white border'} rounded-full text-sm hover:bg-slate-${isActive?'800':'50'}">${s.label} (${count})</button>`;
+  }).join('');
+
+  const rows = activeStatusFilter ? allMyRequests.filter(r => r.status === activeStatusFilter) : allMyRequests;
+
+  if (rows.length === 0) {
+    list.innerHTML = `
+      <div class="bg-white rounded-2xl border p-10 text-center">
+        <div class="text-6xl mb-3">📭</div>
+        <div class="font-bold text-lg text-slate-700">ยังไม่มีคำขอ${activeStatusFilter?'ในหมวดนี้':''}</div>
+        <div class="text-sm text-slate-500 mt-1">${activeStatusFilter ? 'ลองเลือกหมวดอื่นหรือ' : 'คุณยังไม่ได้สร้างคำขอออกนอกสถานที่'}</div>
+        ${!activeStatusFilter ? '<button onclick="goto(\'new-request\')" class="mt-4 px-5 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700">+ สร้างคำขอใหม่</button>':''}
+      </div>`;
+    return;
+  }
+
+  const statusBadge = (s) => ({
+    'Pending':'<span class="badge-pending px-2 py-1 rounded text-xs font-bold">รอหัวหน้าอนุมัติ</span>',
+    'Approved':'<span class="badge-eeg px-2 py-1 rounded text-xs font-bold">รอ EEG จัดสรร</span>',
+    'Assigned':'<span class="badge-approved px-2 py-1 rounded text-xs font-bold">จัดสรรแล้ว</span>',
+    'InProgress':'<span class="badge-driving px-2 py-1 rounded text-xs font-bold">กำลังใช้งาน</span>',
+    'Completed':'<span class="badge-done px-2 py-1 rounded text-xs font-bold">เสร็จสิ้น</span>',
+    'Rejected':'<span class="badge-reject px-2 py-1 rounded text-xs font-bold">ปฏิเสธ</span>',
+    'Cancelled':'<span class="badge-cancel px-2 py-1 rounded text-xs font-bold">ยกเลิก</span>'
+  }[s] || `<span class="badge-pending px-2 py-1 rounded text-xs">${s}</span>`);
+
+  list.innerHTML = rows.map(r => `
+    <div class="bg-white rounded-2xl border p-5 hover:shadow-lg transition cursor-pointer" onclick="goto('detail')">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-1">
+            ${statusBadge(r.status)}
+            <span class="text-xs font-mono text-slate-500">#${r.request_id}</span>
+          </div>
+          <div class="font-bold">${r.destination || '-'}</div>
+          <div class="text-sm text-slate-500 mt-1">
+            🗓️ ${r.start_datetime || ''} → ${r.end_datetime || ''}
+            ${r.passengers ? ` · 👥 ${r.passengers.length} คน` : ''}
+            ${r.assigned_vehicle_code ? ` · 🚗 ${r.assigned_vehicle_code}` : ''}
+            ${r.driver_option === 'Self' ? ' · 🤚 ขับเอง' : ''}
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function filterMyStatus(status) {
+  activeStatusFilter = status;
+  renderMyRequestsPage();
+}
+
+// 📋 Copy Magic Link
+function copyMagicLink() {
+  const url = document.getElementById('magic-link-url').value;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(url).then(() => toast('success', '📋 คัดลอกลิงก์แล้ว!'));
+  } else {
+    const inp = document.getElementById('magic-link-url');
+    inp.select(); document.execCommand('copy');
+    toast('success', '📋 คัดลอกลิงก์แล้ว!');
+  }
+}
+
+// 📨 ส่ง Magic Link ใหม่
+function resendMagicLink() {
+  toast('info', '⏳ กำลังส่งลิงก์ใหม่...');
+  setTimeout(() => toast('success', '✓ ส่ง Magic Link ใหม่ไปยังหัวหน้าทาง Email + LINE + Teams แล้ว'), 800);
+}
+
+// 🔄 ตรวจสถานะการอนุมัติ — ดึงจาก API ใหม่
+async function checkApprovalStatus() {
+  const reqId = document.getElementById('submitted-id')?.textContent;
+  if (!reqId || reqId.includes('XXXX')) { toast('warn', 'ไม่พบรหัสคำขอ'); return; }
+  toast('info', '⏳ กำลังเช็คสถานะจาก API...');
+  try {
+    const req = await DB.get('offsite-requests', reqId);
+    if (!req) { toast('error', '❌ ไม่พบคำขอใน API'); return; }
+    const statusMap = {
+      'Pending': '⏳ รอหัวหน้าอนุมัติ',
+      'Approved': '✓ หัวหน้าอนุมัติแล้ว — รอ EEG จัดสรร',
+      'Assigned': '✓ EEG จัดสรร คน+รถ แล้ว',
+      'InProgress': '🚗 กำลังเดินทาง',
+      'Completed': '✅ เสร็จสิ้น',
+      'Rejected': '✕ ถูกปฏิเสธ',
+      'Cancelled': '⊘ ยกเลิก'
+    };
+    toast('success', `📡 สถานะปัจจุบัน: ${statusMap[req.status] || req.status}`);
+    if (req.status === 'Approved' || req.status === 'Assigned' || req.status === 'InProgress' || req.status === 'Completed') {
+      setTimeout(() => goto('detail'), 1200);
+    }
+  } catch (e) {
+    toast('error', '❌ เช็คสถานะไม่ได้: ' + e.message);
+  }
+}
+
+loadMyRequestsPage();
+
+// ============ Navigation ============
+const pages = document.querySelectorAll('.page');
+const navBtns = document.querySelectorAll('.nav-btn');
+function goto(name) {
+  pages.forEach(p => p.classList.add('hidden'));
+  document.querySelector(`.page[data-page="${name}"]`)?.classList.remove('hidden');
+  navBtns.forEach(b => b.classList.remove('menu-active'));
+  document.querySelector(`.nav-btn[data-page="${name}"]`)?.classList.add('menu-active');
+  window.scrollTo({top:0,behavior:'smooth'});
+  if (window.innerWidth < 768) document.getElementById('sidebar').classList.add('-translate-x-full');
+}
+navBtns.forEach(b => b.addEventListener('click', () => goto(b.dataset.page)));
+
+// Auto-navigate to page from URL hash (e.g. #new-request)
+window.addEventListener('DOMContentLoaded', () => {
+  const hash = location.hash.replace('#','');
+  if (hash) goto(hash);
+});
+
+// ============ Toast ============
+function toast(type, msg) {
+  const colors = { success:'bg-emerald-500', error:'bg-rose-500', info:'bg-indigo-500', warn:'bg-amber-500' };
+  const icons = { success:'✓', error:'✕', info:'ℹ', warn:'⚠' };
+  const el = document.createElement('div');
+  el.className = `toast ${colors[type]} text-white px-4 py-3 rounded-lg shadow-lg flex items-center gap-2 min-w-[280px]`;
+  el.innerHTML = `<span class="text-xl">${icons[type]}</span><span class="flex-1">${msg}</span><button onclick="this.parentElement.remove()" class="opacity-60 hover:opacity-100">×</button>`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// ============ Route Sync (ขาไป / ขากลับ) ============
+function syncReturnRoute() {
+  const sameRoute = document.getElementById('same-route')?.checked;
+  const dest = document.getElementById('destination')?.value || '';
+  const orig = document.getElementById('origin-out')?.value || '';
+  if (sameRoute) {
+    // Auto-fill: ต้นทางขากลับ = ปลายทางขาไป
+    const r1 = document.getElementById('origin-return');
+    const r2 = document.getElementById('destination-return');
+    if (r1) r1.value = dest;
+    if (r2) r2.value = orig;
+  }
+  updateRoutePreview();
+}
+function toggleReturnRoute() {
+  const sameRoute = document.getElementById('same-route')?.checked;
+  const r1 = document.getElementById('origin-return');
+  const r2 = document.getElementById('destination-return');
+  if (sameRoute) {
+    if (r1) r1.readOnly = true;
+    if (r2) r2.readOnly = true;
+    if (r1) r1.classList.add('bg-slate-100');
+    if (r2) r2.classList.add('bg-slate-100');
+    syncReturnRoute();
+  } else {
+    if (r1) { r1.readOnly = false; r1.classList.remove('bg-slate-100'); r1.classList.add('bg-white'); }
+    if (r2) { r2.readOnly = false; r2.classList.remove('bg-slate-100'); r2.classList.add('bg-white'); }
+  }
+  updateRoutePreview();
+}
+function updateRoutePreview() {
+  const o1 = document.getElementById('origin-out')?.value || '-';
+  const d1 = document.getElementById('destination')?.value || '-';
+  const o2 = document.getElementById('origin-return')?.value || '-';
+  const d2 = document.getElementById('destination-return')?.value || '-';
+  const preview = document.getElementById('route-preview');
+  if (!preview) return;
+  if (d1 && d1 !== '-') {
+    preview.classList.remove('hidden');
+    document.getElementById('prev-out-from').textContent = o1;
+    document.getElementById('prev-out-to').textContent = d1;
+    document.getElementById('prev-ret-from').textContent = o2;
+    document.getElementById('prev-ret-to').textContent = d2;
+  } else {
+    preview.classList.add('hidden');
+  }
+}
+// Listen for changes on return route fields when user unlocks them
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('origin-out')?.addEventListener('input', syncReturnRoute);
+  document.getElementById('origin-return')?.addEventListener('input', updateRoutePreview);
+  document.getElementById('destination-return')?.addEventListener('input', updateRoutePreview);
+  syncReturnRoute();
+
+  // Trip type note (Personal needs special approval)
+  document.querySelectorAll('input[name="trip-type"]').forEach(r => {
+    r.addEventListener('change', e => {
+      document.getElementById('trip-type-note')?.classList.toggle('hidden', e.target.value !== 'personal');
+    });
+  });
+
+  // Easy Pass note (show when selected "เอา")
+  document.querySelectorAll('input[name="easypass"]').forEach(r => {
+    r.addEventListener('change', e => {
+      document.getElementById('easypass-note')?.classList.toggle('hidden', e.target.value !== 'yes');
+    });
+  });
+});
+
+// ============ Date/Time Picker (Flatpickr — DD/MM/YYYY) ============
+let pickerStartDate, pickerEndDate;
+
+function parseDateDMY(s) {
+  // Convert "28/05/2026" → Date
+  if (!s) return null;
+  const parts = s.split('/');
+  if (parts.length !== 3) return null;
+  return new Date(parseInt(parts[2]), parseInt(parts[1])-1, parseInt(parts[0]));
+}
+
+function calcDuration() {
+  const sd = document.getElementById('start-date').value;
+  const ed = document.getElementById('end-date').value;
+  const info = document.getElementById('duration-info');
+  const text = document.getElementById('duration-text');
+  if (!sd || !ed) { info.classList.add('hidden'); return; }
+  const sdObj = parseDateDMY(sd); const edObj = parseDateDMY(ed);
+  if (!sdObj || !edObj) { info.classList.add('hidden'); return; }
+  // Get 24-hour time from 3 dropdowns
+  const st = getTime24('start');
+  const et = getTime24('end');
+  const [sh, sm] = st.split(':').map(Number);
+  const [eh, em] = et.split(':').map(Number);
+  sdObj.setHours(sh, sm); edObj.setHours(eh, em);
+  if (edObj <= sdObj) {
+    info.classList.remove('hidden');
+    text.innerHTML = '<span class="text-rose-600 font-bold">⚠ วันสิ้นสุดต้องหลังวันเริ่มต้น</span>';
+    return;
+  }
+  const hrs = Math.round((edObj - sdObj) / 3600000);
+  const days = Math.floor(hrs / 24);
+  const restH = hrs % 24;
+  info.classList.remove('hidden');
+  text.textContent = days > 0 ? `${days} วัน ${restH} ชม.` : `${hrs} ชม.`;
+  updateStep(2);
+}
+
+// Init Flatpickr
+window.addEventListener('DOMContentLoaded', () => {
+  const today = new Date();
+  const tomorrow = new Date(today.getTime() + 86400000);
+  // Date pickers (DD/MM/YYYY)
+  pickerStartDate = flatpickr('#start-date', {
+    dateFormat: 'd/m/Y',
+    defaultDate: today,
+    locale: 'th',
+    onChange: calcDuration
+  });
+  pickerEndDate = flatpickr('#end-date', {
+    dateFormat: 'd/m/Y',
+    defaultDate: tomorrow,
+    locale: 'th',
+    onChange: calcDuration
+  });
+  // Native time inputs → trigger calcDuration on change
+  ['start-time', 'end-time'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', calcDuration);
+  });
+  calcDuration();
+});
+
+// Helper: คืนค่าเวลา 24-hour จาก input
+function getTime24(prefix) {
+  return document.getElementById(`${prefix}-time`)?.value || '09:00';
+}
+
+// Helper: convert 12-hour + AM/PM → 24-hour HH:MM
+function to24Hour(timeStr, ampm) {
+  if (!timeStr) return '';
+  const [h, m] = timeStr.split(':').map(Number);
+  let hh = h;
+  if (ampm === 'PM' && h < 12) hh = h + 12;
+  if (ampm === 'AM' && h === 12) hh = 0;
+  return String(hh).padStart(2,'0') + ':' + String(m).padStart(2,'0');
+}
+
+// ============ Passengers ============
+// 📡 passenger lookup — ดึงจาก API ครบทุก field
+let passengerData = {};
+(async () => {
+  try {
+    const emps = await DB.list('employees');
+    passengerData = Object.fromEntries(emps.map(e => [e.id, e]));  // เก็บข้อมูลครบ
+    console.log(`✓ Loaded ${emps.length} employees from API (full record)`);
+  } catch (e) {
+    console.warn('API lookup failed', e);
+    passengerData = {};
+  }
+})();
+let passengers = [];
+function addPassenger() {
+  const input = document.getElementById('passenger-input');
+  const id = input.value.trim().toUpperCase();
+  if (!id) { toast('warn', 'กรุณากรอกรหัสพนักงาน'); return; }
+  if (id.length !== 5) { toast('error', 'รหัสต้องมี 5 หลัก'); return; }
+  if (passengers.includes(id)) { toast('warn', `เพิ่ม ${id} ไปแล้ว`); return; }
+  if (passengers.length >= 12) { toast('error', 'สูงสุด 12 คน'); return; }
+  if (!passengerData[id]) { toast('error', `ไม่พบรหัส ${id} ในระบบ`); return; }
+  passengers.push(id);
+  renderPassengers();
+  input.value = '';
+  toast('success', `เพิ่ม ${passengerData[id].name} แล้ว`);
+  updateStep(4);
+}
+function quickAdd(id) { document.getElementById('passenger-input').value = id; addPassenger(); }
+function removePassenger(id) {
+  passengers = passengers.filter(p => p !== id);
+  renderPassengers();
+  toast('info', `ลบ ${id} แล้ว`);
+}
+// Helper: แยกชื่อ + นามสกุล (ภาษาไทย)
+function splitName(fullName) {
+  if (!fullName) return { first: '-', last: '-' };
+  // ตัดคำนำหน้า (นาย/นาง/นางสาว) ออก
+  const withoutTitle = fullName.replace(/^(นาย|นางสาว|นาง|ด\.ช\.|ด\.ญ\.)\s*/, '');
+  const parts = withoutTitle.trim().split(/\s+/);
+  const title = fullName.match(/^(นาย|นางสาว|นาง|ด\.ช\.|ด\.ญ\.)/)?.[0] || '';
+  return {
+    title: title,
+    first: parts[0] || '-',
+    last: parts.slice(1).join(' ') || '-'
+  };
+}
+
+function renderPassengers() {
+  const list = document.getElementById('passenger-list');
+  if (!list) return;
+  if (passengers.length === 0) {
+    list.innerHTML = '<div class="text-center text-sm text-slate-400 py-4">ยังไม่มีผู้ร่วมเดินทาง</div>';
+    return;
+  }
+  const typeBadges = {
+    admin: '🟣 ผู้ดูแลระบบ',
+    supervisor: '🟠 หัวหน้างาน',
+    regular: '🔵 พนักงานประจำ',
+    intern: '🟢 เด็กฝึกงาน'
+  };
+  list.innerHTML = passengers.map(id => {
+    const p = passengerData[id] || { name: 'ไม่พบ', dept: '?' };
+    const { title, first, last } = splitName(p.name);
+    const initial = first.charAt(0);
+    const typeBadge = typeBadges[p.type] || '';
+    return `<div class="bg-white border rounded-xl p-4 hover:shadow-sm transition">
+      <div class="flex items-start gap-3">
+        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 text-white grid place-items-center font-bold text-lg flex-shrink-0">${initial}</div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 flex-wrap mb-2">
+            <span class="text-xs px-2 py-0.5 bg-slate-100 rounded text-slate-600 font-mono">${id}</span>
+            ${typeBadge ? `<span class="text-[10px] px-1.5 py-0.5 bg-indigo-100 rounded-full text-indigo-700">${typeBadge}</span>` : ''}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-sm">
+            <div>
+              <div class="text-xs text-slate-500">ชื่อ</div>
+              <div class="font-medium">${title}${first}</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-500">นามสกุล</div>
+              <div class="font-medium">${last}</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-500">ตำแหน่ง</div>
+              <div class="font-medium">${p.position || '-'}</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-500">แผนก</div>
+              <div class="font-medium">${p.dept || '-'}</div>
+            </div>
+            <div class="col-span-1 sm:col-span-2">
+              <div class="text-xs text-slate-500">📧 Email</div>
+              <a href="mailto:${p.email || ''}" class="font-medium text-indigo-600 hover:underline">${p.email || '-'}</a>
+            </div>
+          </div>
+        </div>
+        <button onclick="removePassenger('${id}')" class="text-rose-500 hover:bg-rose-100 w-8 h-8 rounded-full flex-shrink-0" title="ลบผู้ร่วมเดินทาง">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+renderPassengers();
+
+// ============ Steps Indicator ============
+function updateStep(n) {
+  for (let i = 2; i <= 5; i++) {
+    const el = document.getElementById(`step-${i}`);
+    if (!el) continue;
+    if (i <= n) { el.className = 'step-done px-3 py-1 rounded-full text-xs font-bold'; }
+    else if (i === n+1) { el.className = 'step-active px-3 py-1 rounded-full text-xs font-bold'; }
+    else { el.className = 'step-todo px-3 py-1 rounded-full text-xs font-bold'; }
+  }
+}
+document.getElementById('destination')?.addEventListener('blur', e => { if(e.target.value) updateStep(3); });
+document.querySelectorAll('input[name="drive"]').forEach(r => r.addEventListener('change', () => updateStep(4)));
+
+// ============ Budget Calculation ============
+function calcBudget() {
+  const ids = ['budget-fuel','budget-toll','budget-hotel','budget-food','budget-other'];
+  let total = 0;
+  ids.forEach(id => {
+    const v = parseFloat(document.getElementById(id)?.value || 0);
+    if (!isNaN(v)) total += v;
+  });
+  document.getElementById('budget-total').textContent = total.toLocaleString();
+  document.getElementById('budget-warn').classList.toggle('hidden', total <= 10000);
+}
+
+// ============ File Attachments ============
+let attachedFiles = [];
+function fakeUpload(name, sizeKB) {
+  if (attachedFiles.find(f => f.name === name)) { toast('warn', `${name} แนบแล้ว`); return; }
+  attachedFiles.push({ name, size: sizeKB, type: name.endsWith('.pdf') ? '📄' : '🖼️' });
+  renderFiles();
+  toast('success', `แนบ ${name} (${sizeKB} KB) แล้ว`);
+}
+function onFileSelect(e) {
+  for (const f of e.target.files) {
+    if (f.size > 5 * 1024 * 1024) { toast('error', `${f.name} เกิน 5 MB`); continue; }
+    attachedFiles.push({ name: f.name, size: Math.round(f.size/1024), type: f.type.startsWith('image') ? '🖼️' : '📄' });
+  }
+  renderFiles();
+  toast('success', `แนบไฟล์เรียบร้อย`);
+}
+function removeFile(name) {
+  attachedFiles = attachedFiles.filter(f => f.name !== name);
+  renderFiles();
+}
+function renderFiles() {
+  const list = document.getElementById('file-list');
+  if (!list) return;
+  if (attachedFiles.length === 0) { list.innerHTML = ''; return; }
+  list.innerHTML = attachedFiles.map(f => `
+    <div class="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
+      <div class="text-2xl">${f.type}</div>
+      <div class="flex-1 min-w-0">
+        <div class="font-medium truncate">${f.name}</div>
+        <div class="text-xs text-slate-500">${f.size.toLocaleString()} KB</div>
+      </div>
+      <button onclick="removeFile('${f.name}')" class="text-rose-500 hover:bg-rose-100 w-8 h-8 rounded-full">✕</button>
+    </div>`).join('');
+}
+
+// ============ Submit ============
+function resetForm() { if (confirm('ล้างข้อมูลทั้งหมด?')) { document.getElementById('request-form').reset(); passengers = []; attachedFiles = []; renderPassengers(); renderFiles(); calcBudget(); toast('info', 'ล้างฟอร์มแล้ว'); }}
+function saveAsDraft() { toast('success', 'บันทึก Draft แล้ว (OS-DRAFT-001)'); }
+
+document.getElementById('request-form')?.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!document.getElementById('destination').value) { toast('error', 'กรุณากรอกปลายทาง'); return; }
+  if (!document.querySelector('input[name="drive"]:checked')) { toast('error', 'กรุณาเลือกประเภทการขับ'); return; }
+  if (passengers.length === 0) { if (!confirm('ยังไม่ได้เพิ่มผู้ร่วมเดินทาง ต้องการส่งคำขอเลยใช่ไหม?')) return; }
+  updateStep(5);
+
+  // Generate request ID
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth()+1).padStart(2,'0');
+  const reqId = `OS-${yyyy}${mm}-${String(Math.floor(Math.random()*9000)+1000)}`;
+
+  // Build request object
+  const newRequest = {
+    request_id: reqId,
+    requester_id: SESSION.id,
+    requester_name: SESSION.name,
+    dept: SESSION.deptCode || SESSION.dept,
+    start_datetime: document.getElementById('start-date').value + ' ' + getTime24('start'),
+    end_datetime: document.getElementById('end-date').value + ' ' + getTime24('end'),
+    origin_out: document.getElementById('origin-out')?.value || 'TBKK',
+    destination: document.getElementById('destination').value,
+    origin_return: document.getElementById('origin-return')?.value || '',
+    destination_return: document.getElementById('destination-return')?.value || '',
+    trip_category: document.querySelector('input[name="trip-type"]:checked')?.value === 'business' ? 'กิจบริษัท' : 'กิจส่วนตัว',
+    driver_option: document.querySelector('input[name="drive"]:checked')?.value,
+    easypass: document.querySelector('input[name="easypass"]:checked')?.value === 'yes',
+    passengers: passengers,
+    approver_1_id: SESSION.approver1Email?.split('@')[0] || '00100',
+    approver_2_id: SESSION.approver2Email?.split('@')[0] || '00101',
+    status: 'Pending',
+    created_at: now.toISOString()
+  };
+
+  // 📡 POST to API
+  try {
+    toast('info', '⏳ กำลังส่งคำขอไปยัง API...');
+    console.log('📡 POST /api/offsite-requests', newRequest);
+    await DB.add('offsite-requests', newRequest);
+    // Write audit log
+    await DB.add('audit-logs', {
+      timestamp: now.toISOString(),
+      action: 'request_created',
+      actor: SESSION.id,
+      actor_name: SESSION.name,
+      entity: 'offsite_request',
+      entity_id: reqId
+    });
+    toast('success', `✓ บันทึกคำขอ ${reqId} ลง API สำเร็จ!`);
+
+    // Populate Submitted page
+    document.getElementById('submitted-id').textContent = reqId;
+    document.getElementById('submitted-time').textContent = now.toLocaleString('th-TH');
+    document.getElementById('sub-apv1-name').textContent = SESSION.approver1 || 'นายปรีชา ก้องเกียรติ';
+    document.getElementById('sub-apv1-email').textContent = SESSION.approver1Email || 'preecha.k@tbkk-demo.local';
+    document.getElementById('sub-apv2-name').textContent = SESSION.approver2 || 'นางสาวธารทิพย์ พงษ์ภัทร';
+    document.getElementById('sub-apv2-email').textContent = SESSION.approver2Email || 'thantip.p@tbkk-demo.local';
+
+    // 🔗 Generate Magic Link + QR Code
+    const token = crypto.randomUUID ? crypto.randomUUID().replace(/-/g,'').slice(0, 16) : Math.random().toString(36).slice(2, 18);
+    const magicUrl = `${location.origin}/supervisor.html?req=${reqId}&token=${token}`;
+    document.getElementById('magic-link-url').value = magicUrl;
+    // QR via qrserver.com (free API)
+    document.getElementById('magic-qr').src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(magicUrl)}&margin=2`;
+    document.getElementById('magic-link-open').href = magicUrl;
+    // Expiry = +24 hours
+    const expiry = new Date(now.getTime() + 24*3600*1000);
+    document.getElementById('magic-link-expiry').textContent = expiry.toLocaleString('th-TH', { dateStyle:'medium', timeStyle:'short' });
+
+    document.getElementById('submitted-summary').innerHTML = `
+      <div><b>ผู้ขอ:</b> ${SESSION.name} (${SESSION.id}) · แผนก ${SESSION.deptCode || SESSION.dept || ''}</div>
+      <div><b>ปลายทาง:</b> ${newRequest.destination}</div>
+      <div><b>ขาออก:</b> ${newRequest.start_datetime}  →  <b>ขากลับ:</b> ${newRequest.end_datetime}</div>
+      <div><b>ประเภทกิจ:</b> ${newRequest.trip_category}</div>
+      <div><b>ขับเอง/ให้คนขับ:</b> ${newRequest.driver_option === 'self' ? '🤚 ขับเอง' : '👨‍✈️ ต้องการให้หาคนขับ'}</div>
+      <div><b>Easy Pass:</b> ${newRequest.easypass ? '✅ ต้องการ' : '❌ ไม่ต้องการ'}</div>
+      <div><b>ผู้ร่วม:</b> ${passengers.length} คน</div>
+    `;
+
+    setTimeout(() => goto('submitted'), 600);
+  } catch (err) {
+    console.error(err);
+    toast('error', '❌ บันทึกคำขอไม่ได้: ' + err.message);
+  }
+});
+</script>
+
+</body>
+</html>

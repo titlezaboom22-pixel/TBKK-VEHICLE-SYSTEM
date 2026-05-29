@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Logs | ระบบบันทึกกิจกรรม</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://npmcdn.com/flatpickr/dist/l10n/th.js"></script>
+<script src="db.js"></script>
+<style>
+  body{font-family:'Sarabun',sans-serif;background:#f7f8fb}
+  .mono{font-family:'JetBrains Mono',monospace}
+  .tab-active{background:#1e293b;color:white}
+  .card{background:white;border:1px solid #e5e7eb;border-radius:1rem}
+  .log-row{transition:all .15s}
+  .log-row:hover{background:#f8fafc}
+  .pill{padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600;display:inline-block;white-space:nowrap}
+  details>summary{cursor:pointer;list-style:none}
+</style>
+</head>
+<body>
+
+<!-- DEMO Banner -->
+<div class="bg-yellow-100 border-b border-yellow-300 px-6 py-2 text-xs text-yellow-900 text-center"><b>⚠️ DEMO MODE</b> — ข้อมูลสมมุติเพื่อสาธิตเท่านั้น</div>
+
+<!-- Header -->
+<header class="bg-white border-b px-6 py-3 flex items-center justify-between sticky top-0 z-30">
+  <div class="flex items-center gap-3 flex-wrap">
+    <a href="master.html" class="text-slate-700 hover:text-indigo-600 font-medium">← กลับหน้า EEG/Admin</a>
+    <div class="font-bold">📜 ระบบบันทึก Log</div>
+    <a href="dashboard.html" class="text-xs text-white bg-indigo-600 px-2 py-1 rounded hover:bg-indigo-500 font-bold">📊 Dashboard</a>
+    <a href="master.html" class="text-xs text-indigo-600 hover:underline">🗂️ Master</a>
+  </div>
+  <div class="flex items-center gap-2 text-sm">
+    <div class="w-8 h-8 rounded-full bg-gradient-to-br from-pink-500 to-purple-500 text-white grid place-items-center font-bold">ก</div>
+    <div>นางสาวกัญญา ดวงดี · EEG/Admin</div>
+  </div>
+</header>
+
+<div class="max-w-7xl mx-auto p-6 space-y-4">
+
+  <!-- Title -->
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-bold">📜 ระบบบันทึกกิจกรรม (Audit Trail)</h1>
+      <p class="text-sm text-slate-500">ทุกการกระทำในระบบถูกบันทึก พร้อม timestamp ตามมาตรฐาน ISO 27001</p>
+    </div>
+    <button onclick="exportLogs()" class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm hover:bg-emerald-500 font-bold">📥 Export Excel</button>
+  </div>
+
+  <!-- STATS -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+    <div class="card p-4">
+      <div class="text-xs text-slate-500">บันทึกทั้งหมด</div>
+      <div class="text-2xl font-bold mt-1" id="stat-total">0</div>
+      <div class="text-xs text-slate-500 mt-1">ตั้งแต่เริ่มใช้งาน</div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-slate-500">วันนี้</div>
+      <div class="text-2xl font-bold mt-1 text-indigo-600" id="stat-today">0</div>
+      <div class="text-xs text-emerald-600 mt-1">↑ Active</div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-slate-500">Login สำเร็จ</div>
+      <div class="text-2xl font-bold mt-1 text-emerald-600" id="stat-login">0</div>
+      <div class="text-xs text-slate-500 mt-1">ทั้งหมด</div>
+    </div>
+    <div class="card p-4">
+      <div class="text-xs text-slate-500">Login Failed</div>
+      <div class="text-2xl font-bold mt-1 text-rose-600" id="stat-failed">0</div>
+      <div class="text-xs text-amber-600 mt-1" id="stat-failed-note">— ปกติ</div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="card p-2 flex flex-wrap gap-1">
+    <button data-tab="system" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg hover:bg-slate-100 tab-active">🖥️ System Logs</button>
+    <button data-tab="email" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg hover:bg-slate-100">📧 Email Logs</button>
+    <button data-tab="audit" class="tab-btn px-4 py-2 text-sm font-medium rounded-lg hover:bg-slate-100">🔒 Audit Trail (per-record)</button>
+  </div>
+
+  <!-- ====== TAB: SYSTEM LOGS ====== -->
+  <section data-page="system" class="page">
+    <!-- Filters -->
+    <div class="card p-4 mb-3">
+      <div class="grid sm:grid-cols-2 md:grid-cols-5 gap-2">
+        <input id="f-date" type="text" placeholder="📅 เลือกวัน/เดือน/ปี" class="border rounded-lg px-3 py-2 text-sm cursor-pointer bg-white">
+        <select id="f-action" class="border rounded-lg px-3 py-2 text-sm">
+          <option value="">-- ทุก Action --</option>
+          <option value="login_success">login_success</option>
+          <option value="login_failed">login_failed</option>
+          <option value="logout">logout</option>
+          <option value="request_created">request_created</option>
+          <option value="request_approved">request_approved</option>
+          <option value="request_rejected">request_rejected</option>
+          <option value="security_checkout">security_checkout</option>
+          <option value="security_checkin_done">security_checkin_done</option>
+        </select>
+        <select id="f-entity" class="border rounded-lg px-3 py-2 text-sm">
+          <option value="">-- ทุก Entity --</option>
+          <option value="user">user</option>
+          <option value="offsite_request">offsite_request</option>
+          <option value="vehicle">vehicle</option>
+          <option value="employee">employee</option>
+          <option value="department">department</option>
+        </select>
+        <input id="f-keyword" type="text" placeholder="🔍 รหัสผู้ใช้/IP/keyword..." class="border rounded-lg px-3 py-2 text-sm">
+        <button onclick="applyFilters()" class="px-3 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium">กรอง</button>
+      </div>
+      <div class="mt-2 text-[11px] text-slate-500" id="filter-info">📊 แสดง <b id="filter-count">0</b> รายการ — <button onclick="clearFilters()" class="text-indigo-600 hover:underline">ล้างตัวกรอง</button></div>
+    </div>
+
+    <div class="card overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-slate-50 text-left text-xs text-slate-600 border-b">
+          <tr>
+            <th class="px-4 py-3 mono">Timestamp</th>
+            <th class="px-4 py-3">ผู้ใช้</th>
+            <th class="px-4 py-3">Action</th>
+            <th class="px-4 py-3">Entity</th>
+            <th class="px-4 py-3 mono">Entity ID</th>
+            <th class="px-4 py-3 mono">IP Address</th>
+            <th class="px-4 py-3">Browser</th>
+          </tr>
+        </thead>
+        <tbody id="system-logs"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ====== TAB: EMAIL LOGS ====== -->
+  <section data-page="email" class="page hidden">
+    <div class="card p-4 mb-3 grid sm:grid-cols-2 md:grid-cols-4 gap-2">
+      <input type="date" value="2026-05-22" class="border rounded-lg px-3 py-2 text-sm">
+      <select class="border rounded-lg px-3 py-2 text-sm">
+        <option>-- ทุก Status --</option>
+        <option>sent</option><option>delivered</option><option>opened</option><option>clicked</option><option>failed</option>
+      </select>
+      <select class="border rounded-lg px-3 py-2 text-sm">
+        <option>-- ทุก Template --</option>
+        <option>magic_link</option><option>approval_notification</option><option>assignment</option><option>completion</option>
+      </select>
+      <input type="text" placeholder="🔍 อีเมล / Request ID..." class="border rounded-lg px-3 py-2 text-sm">
+    </div>
+
+    <div class="card overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-slate-50 text-left text-xs text-slate-600 border-b">
+          <tr>
+            <th class="px-4 py-3 mono">Timestamp</th>
+            <th class="px-4 py-3">ส่งถึง</th>
+            <th class="px-4 py-3">Template</th>
+            <th class="px-4 py-3">หัวข้อ</th>
+            <th class="px-4 py-3 mono">Request ID</th>
+            <th class="px-4 py-3">Status</th>
+            <th class="px-4 py-3">เวลาเปิด</th>
+          </tr>
+        </thead>
+        <tbody id="email-logs"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ====== TAB: AUDIT TRAIL ====== -->
+  <section data-page="audit" class="page hidden">
+    <div class="card p-4 mb-3 flex flex-wrap gap-2">
+      <input type="text" value="OS-202605-0011" placeholder="🔍 Request ID..." class="border rounded-lg px-3 py-2 text-sm flex-1">
+      <button class="px-3 py-2 bg-slate-900 text-white rounded-lg text-sm font-medium">ดู Audit Trail</button>
+    </div>
+
+    <div class="card p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold">🔒 Audit Trail: <span class="mono text-indigo-600">#OS-202605-0011</span></h3>
+        <span class="text-xs text-slate-500">7 events</span>
+      </div>
+
+      <div class="relative pl-8 space-y-4 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
+        <div class="relative">
+          <div class="absolute -left-7 top-1 w-4 h-4 rounded-full bg-emerald-500 ring-4 ring-emerald-100"></div>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <span class="pill bg-emerald-100 text-emerald-700">created</span>
+              <span class="ml-2 font-medium">สร้างคำขอ</span>
+            </div>
+            <span class="text-xs text-slate-500 mono">21 พ.ค. 16:38:12</span>
+          </div>
+          <div class="text-xs text-slate-500 mt-1 ml-1">โดย <b>นางสาวกัญญา ดวงดี (01905)</b> · IP 192.168.1.105 · Chrome 120</div>
+          <details class="mt-1 ml-1">
+            <summary class="text-xs text-indigo-600 hover:underline cursor-pointer">▸ ดูข้อมูล (JSON)</summary>
+            <pre class="mono text-xs bg-slate-900 text-green-400 p-3 rounded mt-1 overflow-x-auto">{
+  "destination": "ลูกค้า XYZ จ.สมุทรปราการ",
+  "start_datetime": "2026-05-22T09:00",
+  "end_datetime": "2026-05-23T17:00",
+  "driver_option": "Assign",
+  "passengers": ["SD553","00309","00400"]
+}</pre>
+          </details>
+        </div>
+
+        <div class="relative">
+          <div class="absolute -left-7 top-1 w-4 h-4 rounded-full bg-emerald-500 ring-4 ring-emerald-100"></div>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <span class="pill bg-emerald-100 text-emerald-700">approved</span>
+              <span class="ml-2 font-medium">หัวหน้าอนุมัติ (FCFS)</span>
+            </div>
+            <span class="text-xs text-slate-500 mono">21 พ.ค. 16:42:08</span>
+          </div>
+          <div class="text-xs text-slate-500 mt-1 ml-1">โดย <b>นายปรีชา ก้องเกียรติ (00100)</b> · ผ่าน Magic Link · IP 49.230.x.x</div>
+          <div class="text-xs text-emerald-600 mt-1 ml-1">⏱️ เวลาตอบสนอง: 3 นาที 56 วินาที</div>
+        </div>
+
+        <div class="relative">
+          <div class="absolute -left-7 top-1 w-4 h-4 rounded-full bg-emerald-500 ring-4 ring-emerald-100"></div>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <span class="pill bg-indigo-100 text-indigo-700">assigned</span>
+              <span class="ml-2 font-medium">EEG จัดสรร คน + รถ</span>
+            </div>
+            <span class="text-xs text-slate-500 mono">21 พ.ค. 17:05:34</span>
+          </div>
+          <div class="text-xs text-slate-500 mt-1 ml-1">โดย <b>นางสาวกัญญา ดวงดี (01905)</b> · IP 192.168.1.105</div>
+          <details class="mt-1 ml-1">
+            <summary class="text-xs text-indigo-600 hover:underline cursor-pointer">▸ ดูข้อมูล (JSON)</summary>
+            <pre class="mono text-xs bg-slate-900 text-green-400 p-3 rounded mt-1 overflow-x-auto">{
+  "assigned_driver_id": "D001",
+  "driver_name": "นายมานพ สมจิตร",
+  "assigned_vehicle_code": "V001",
+  "license_plate": "9กง-4153 (ชลบุรี)",
+  "old_status": "Approved",
+  "new_status": "Assigned"
+}</pre>
+          </details>
+        </div>
+
+        <div class="relative">
+          <div class="absolute -left-7 top-1 w-4 h-4 rounded-full bg-emerald-500 ring-4 ring-emerald-100"></div>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <span class="pill bg-blue-100 text-blue-700">checkout</span>
+              <span class="ml-2 font-medium">รปภ. บันทึก Check-Out</span>
+            </div>
+            <span class="text-xs text-slate-500 mono">22 พ.ค. 08:55:21</span>
+          </div>
+          <div class="text-xs text-slate-500 mt-1 ml-1">โดย <b>นายบุญเลิศ รักษาดี (SEC001)</b> · ประตู 1 (หน้า) · Mobile App</div>
+          <div class="text-xs ml-1 mt-1">📍 เลขไมล์ออก: <b>45,231 km</b> · 📷 รูปประกอบ 4 ใบ</div>
+        </div>
+
+        <div class="relative">
+          <div class="absolute -left-7 top-1 w-4 h-4 rounded-full bg-indigo-500 ring-4 ring-indigo-100 animate-pulse"></div>
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <span class="pill bg-indigo-100 text-indigo-700">in_progress</span>
+              <span class="ml-2 font-medium text-indigo-700">กำลังเดินทาง</span>
+            </div>
+            <span class="text-xs text-slate-500 mono">ขณะนี้</span>
+          </div>
+          <div class="text-xs text-slate-500 mt-1 ml-1">รอบันทึก Check-In</div>
+        </div>
+
+        <div class="relative opacity-50">
+          <div class="absolute -left-7 top-1 w-4 h-4 rounded-full bg-slate-300"></div>
+          <div class="flex items-center gap-2">
+            <span class="pill bg-slate-100 text-slate-600">checkin</span>
+            <span class="font-medium text-slate-500">รปภ. บันทึก Check-In (รอ)</span>
+          </div>
+        </div>
+
+        <div class="relative opacity-50">
+          <div class="absolute -left-7 top-1 w-4 h-4 rounded-full bg-slate-300"></div>
+          <div class="flex items-center gap-2">
+            <span class="pill bg-slate-100 text-slate-600">completed</span>
+            <span class="font-medium text-slate-500">ปิดงาน (รอ)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Schema reference -->
+      <div class="mt-6 pt-4 border-t">
+        <details>
+          <summary class="text-xs text-slate-600 hover:text-slate-900 cursor-pointer">▸ Schema ของ audit_log JSON</summary>
+          <pre class="mono text-xs bg-slate-900 text-green-400 p-3 rounded mt-2 overflow-x-auto">{
+  "event_id": "uuid",
+  "timestamp": "ISO-8601 datetime",
+  "action": "created | approved | rejected | assigned | checkout | checkin | completed | cancelled",
+  "actor": {
+    "user_id": "5-digit",
+    "user_name": "string",
+    "role": "Employee | Supervisor | EEG-Admin | Security"
+  },
+  "old_value": { /* before change */ },
+  "new_value": { /* after change */ },
+  "metadata": {
+    "ip_address": "x.x.x.x",
+    "user_agent": "Chrome 120 / Safari 17",
+    "device": "Desktop | Mobile",
+    "location": "country, city (optional)"
+  }
+}</pre>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ISO 27001 Note -->
+  <div class="card p-5 bg-gradient-to-br from-indigo-50 to-purple-50 border-2 border-indigo-200">
+    <h3 class="font-bold mb-2">🔐 รองรับมาตรฐาน ISO 27001 — Audit-Ready</h3>
+    <div class="grid md:grid-cols-2 gap-3 text-sm text-slate-700">
+      <ul class="space-y-1 list-disc ml-5">
+        <li>ทุกการกระทำถูกบันทึกพร้อม timestamp (ISO-8601)</li>
+        <li>ระบุผู้ดำเนินการ (actor) ทุกครั้ง</li>
+        <li>บันทึกค่าก่อน-หลัง (old_value/new_value)</li>
+        <li>เก็บ IP Address และ User Agent</li>
+      </ul>
+      <ul class="space-y-1 list-disc ml-5">
+        <li>Log ไม่สามารถลบหรือแก้ไขได้ (immutable)</li>
+        <li>เก็บอย่างน้อย 7 ปีตามกฎหมาย</li>
+        <li>Export เป็น Excel/PDF สำหรับ Audit</li>
+        <li>Backup รายเดือนแยกจาก Production</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ============ 📡 LIVE DATA FROM API ============
+let allLogs = [];          // จาก /api/audit-logs
+let allEmployees = [];     // เพื่อ map actor → ชื่อ
+let allRequests = [];      // เพื่อแสดงรายละเอียด audit trail
+let filteredLogs = [];
+
+// 📡 โหลด log + พนักงาน
+async function loadLogsFromAPI() {
+  try {
+    document.getElementById('system-logs').innerHTML = '<tr><td colspan="7" class="text-center py-6 text-slate-400">⏳ กำลังโหลดจาก API...</td></tr>';
+    const [logs, employees, requests] = await Promise.all([
+      DB.list('audit-logs'),
+      DB.list('employees'),
+      DB.list('offsite-requests')
+    ]);
+    allEmployees = employees || [];
+    allRequests = requests || [];
+    // เรียงใหม่ล่าสุดอยู่บนสุด
+    allLogs = (logs || []).sort((a,b) => (b.timestamp||'').localeCompare(a.timestamp||''));
+    filteredLogs = [...allLogs];
+    updateStats();
+    renderSystemLogs();
+    renderEmailLogs();
+  } catch (e) {
+    document.getElementById('system-logs').innerHTML = `<tr><td colspan="7" class="text-center py-6 text-rose-500">❌ โหลดไม่ได้: ${e.message}</td></tr>`;
+  }
+}
+
+// 🔍 Map action → category for color
+function getActionType(action) {
+  if (/login_success|logout|approved|assigned|done|checkin/.test(action)) return 'success';
+  if (/created|added/.test(action)) return 'create';
+  if (/updated|changed|checkout|edit/.test(action)) return 'update';
+  if (/failed|rejected|error/.test(action)) return 'error';
+  if (/password|security/.test(action)) return 'security';
+  return 'info';
+}
+
+// 📊 Statistics
+function updateStats() {
+  const today = new Date().toISOString().slice(0,10);
+  const todayCount = allLogs.filter(l => (l.timestamp||'').startsWith(today)).length;
+  const loginCount = allLogs.filter(l => l.action === 'login_success').length;
+  const failedCount = allLogs.filter(l => l.action === 'login_failed').length;
+  document.getElementById('stat-total').textContent = allLogs.length.toLocaleString();
+  document.getElementById('stat-today').textContent = todayCount;
+  document.getElementById('stat-login').textContent = loginCount;
+  document.getElementById('stat-failed').textContent = failedCount;
+  document.getElementById('stat-failed-note').textContent = failedCount > 5 ? '⚠ ต้องตรวจสอบ' : '— ปกติ';
+}
+
+// 🎨 Render System Logs
+function renderSystemLogs() {
+  const cnt = document.getElementById('filter-count');
+  if (cnt) cnt.textContent = filteredLogs.length;
+
+  if (filteredLogs.length === 0) {
+    document.getElementById('system-logs').innerHTML = '<tr><td colspan="7" class="text-center py-6 text-slate-400">📭 ไม่พบ Log ตามเงื่อนไข</td></tr>';
+    return;
+  }
+
+  document.getElementById('system-logs').innerHTML = filteredLogs.slice(0, 200).map(log => {
+    const actor = allEmployees.find(e => e.id === log.actor) || {};
+    const userDisplay = actor.name ? `${actor.name} (${log.actor})` : (log.actor_name ? `${log.actor_name} (${log.actor||'-'})` : (log.actor || '-'));
+    const actionType = getActionType(log.action);
+    const ts = (log.timestamp || '').replace('T', ' ').slice(0, 19);
+    // map entity name
+    let entity = log.entity || 'system';
+    if (log.entity_id) {
+      if (log.entity_id.startsWith('OS-') || log.entity_id.startsWith('VR-')) entity = 'offsite_request';
+      else if (log.entity_id.startsWith('V')) entity = 'vehicle';
+      else if (log.entity_id.startsWith('SEC')) entity = 'security';
+      else if (/^\d+$/.test(log.entity_id)) entity = 'user';
+    }
+    return `<tr class="log-row border-b">
+      <td class="px-4 py-3 mono text-xs">${ts}</td>
+      <td class="px-4 py-3">${userDisplay}</td>
+      <td class="px-4 py-3"><span class="pill ${actionColors[actionType]||'bg-slate-100 text-slate-600'}">${log.action}</span></td>
+      <td class="px-4 py-3 text-xs">${entity}</td>
+      <td class="px-4 py-3 mono text-xs text-indigo-600">${log.entity_id || '-'}</td>
+      <td class="px-4 py-3 mono text-xs text-slate-500">${log.ip || 'client'}</td>
+      <td class="px-4 py-3 text-xs text-slate-500">${(log.ua || 'unknown').slice(0, 40)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// 📧 Render Email Logs (derive จาก audit logs)
+function renderEmailLogs() {
+  const emailEvents = allLogs.filter(l => /email|magic_link|notify/.test(l.action || '') || /sent|delivered/.test(l.details || ''));
+  // ถ้าไม่มี email events จริง — แสดง emails ที่จะถูกส่งจาก approval/assignment
+  let derived = [];
+  allLogs.forEach(log => {
+    if (log.action === 'request_approved') {
+      derived.push({ ts: log.timestamp, to: 'eeg-team@tbkk-demo.local', template: 'assignment_request', subject: `📬 คำขอ ${log.entity_id} อนุมัติแล้ว — รอจัดสรร`, reqId: log.entity_id, status: 'sent', openTime: '-' });
+    } else if (log.action === 'request_assigned') {
+      derived.push({ ts: log.timestamp, to: 'requester@tbkk-demo.local', template: 'assignment_completed', subject: `✓ คำขอ ${log.entity_id} ได้รับการจัดสรร`, reqId: log.entity_id, status: 'sent', openTime: '-' });
+    } else if (log.action === 'security_checkout') {
+      derived.push({ ts: log.timestamp, to: 'requester@tbkk-demo.local', template: 'checkout_notify', subject: `🚗 รถเริ่มเดินทาง ${log.entity_id}`, reqId: log.entity_id, status: 'sent', openTime: '-' });
+    }
+  });
+  const allEmails = [...emailEvents, ...derived].sort((a,b) => (b.ts||'').localeCompare(a.ts||''));
+  if (allEmails.length === 0) {
+    document.getElementById('email-logs').innerHTML = '<tr><td colspan="7" class="text-center py-6 text-slate-400">📭 ยังไม่มีอีเมลถูกส่ง</td></tr>';
+    return;
+  }
+  document.getElementById('email-logs').innerHTML = allEmails.slice(0, 100).map(log => `
+    <tr class="log-row border-b">
+      <td class="px-4 py-3 mono text-xs">${(log.ts||'').replace('T',' ').slice(0,19)}</td>
+      <td class="px-4 py-3 text-xs">${log.to || '-'}</td>
+      <td class="px-4 py-3"><span class="pill bg-purple-100 text-purple-700">${log.template}</span></td>
+      <td class="px-4 py-3 text-xs">${log.subject}</td>
+      <td class="px-4 py-3 mono text-xs text-indigo-600">${log.reqId || '-'}</td>
+      <td class="px-4 py-3"><span class="pill ${statusColors[log.status]||'bg-slate-100'}">${log.status}</span></td>
+      <td class="px-4 py-3 text-xs text-slate-500">${log.openTime || '-'}</td>
+    </tr>
+  `).join('');
+}
+
+// 🔍 Apply Filters
+function applyFilters() {
+  const dateRaw = document.getElementById('f-date').value;
+  // แปลง DD/MM/YYYY → YYYY-MM-DD เพื่อ match กับ ISO timestamp
+  let date = '';
+  if (dateRaw) {
+    if (dateRaw.includes('/')) {
+      const parts = dateRaw.split('/');
+      if (parts.length === 3) date = `${parts[2]}-${parts[1].padStart(2,'0')}-${parts[0].padStart(2,'0')}`;
+    } else if (dateRaw.includes('-')) {
+      date = dateRaw;
+    }
+  }
+  const action = document.getElementById('f-action').value;
+  const entity = document.getElementById('f-entity').value;
+  const keyword = (document.getElementById('f-keyword').value || '').toLowerCase();
+
+  filteredLogs = allLogs.filter(log => {
+    if (date && !(log.timestamp || '').startsWith(date)) return false;
+    if (action && log.action !== action) return false;
+    if (entity) {
+      const e = (log.entity_id || '');
+      if (entity === 'offsite_request' && !e.startsWith('OS-') && !e.startsWith('VR-')) return false;
+      if (entity === 'vehicle' && !e.startsWith('V')) return false;
+      if (entity === 'user' && !/^\d+$/.test(e)) return false;
+      if (entity === 'security' && !e.startsWith('SEC')) return false;
+    }
+    if (keyword) {
+      const haystack = `${log.actor || ''} ${log.action || ''} ${log.entity_id || ''} ${log.ip || ''} ${log.details || ''}`.toLowerCase();
+      if (!haystack.includes(keyword)) return false;
+    }
+    return true;
+  });
+  renderSystemLogs();
+}
+
+function clearFilters() {
+  if (fpInstance) fpInstance.clear();
+  else document.getElementById('f-date').value = '';
+  document.getElementById('f-action').value = '';
+  document.getElementById('f-entity').value = '';
+  document.getElementById('f-keyword').value = '';
+  filteredLogs = [...allLogs];
+  renderSystemLogs();
+}
+
+// ============ DEMO DATA (used as fallback only) ============
+const _legacy_systemLogs = [
+  { ts:'2026-05-22 16:42:08', user:'นางสาวกัญญา ดวงดี (01905)', action:'login_success', entity:'user', entityId:'01905', ip:'192.168.1.105', browser:'Chrome 120 / Windows', actionType:'success' },
+  { ts:'2026-05-22 16:38:12', user:'นายภาคิน สุวรรณ (SD553)', action:'request_created', entity:'offsite_request', entityId:'OS-202605-0012', ip:'192.168.1.087', browser:'Edge 121 / Windows', actionType:'create' },
+  { ts:'2026-05-22 16:35:04', user:'นางสาวกัญญา ดวงดี (01905)', action:'request_assigned', entity:'offsite_request', entityId:'OS-202605-0011', ip:'192.168.1.105', browser:'Chrome 120 / Windows', actionType:'update' },
+  { ts:'2026-05-22 16:30:22', user:'นายปรีชา ก้องเกียรติ (00100)', action:'request_approved', entity:'offsite_request', entityId:'OS-202605-0011', ip:'49.230.x.x', browser:'Safari 17 / iOS (Magic Link)', actionType:'success' },
+  { ts:'2026-05-22 15:58:11', user:'นายบุญเลิศ (SEC001)', action:'checkout_recorded', entity:'offsite_request', entityId:'OS-202605-0010', ip:'192.168.1.201', browser:'Edge 121 / Tablet', actionType:'update' },
+  { ts:'2026-05-22 15:42:55', user:'นางสาวกัญญา ดวงดี (01905)', action:'vehicle_created', entity:'vehicle', entityId:'V011', ip:'192.168.1.105', browser:'Chrome 120 / Windows', actionType:'create' },
+  { ts:'2026-05-22 14:33:09', user:'นางสาวพิมพ์ใจ (00309)', action:'login_success', entity:'user', entityId:'00309', ip:'192.168.1.090', browser:'Chrome 120 / Windows', actionType:'success' },
+  { ts:'2026-05-22 14:18:43', user:'unknown', action:'login_failed', entity:'user', entityId:'00999', ip:'203.151.x.x', browser:'Chrome 119 / Mac', actionType:'error' },
+  { ts:'2026-05-22 13:52:21', user:'นางสาวกานต์ (00701)', action:'password_changed', entity:'user', entityId:'00701', ip:'192.168.1.122', browser:'Chrome 120 / Windows', actionType:'security' },
+  { ts:'2026-05-22 11:20:15', user:'นายปรีชา ก้องเกียรติ (00100)', action:'request_approved', entity:'vehicle_request', entityId:'VR-202605-0011', ip:'49.230.x.x', browser:'Safari 17 / iOS (Magic Link)', actionType:'success' },
+  { ts:'2026-05-22 10:45:33', user:'นางสาวกัญญา ดวงดี (01905)', action:'employee_created', entity:'employee', entityId:'00834', ip:'192.168.1.105', browser:'Chrome 120 / Windows', actionType:'create' },
+  { ts:'2026-05-22 09:30:00', user:'นางสาวกัญญา ดวงดี (01905)', action:'department_created', entity:'department', entityId:'DPT007', ip:'192.168.1.105', browser:'Chrome 120 / Windows', actionType:'create' },
+  { ts:'2026-05-22 08:55:21', user:'นายบุญเลิศ (SEC001)', action:'checkout_recorded', entity:'offsite_request', entityId:'OS-202605-0011', ip:'192.168.1.201', browser:'Edge 121 / Tablet', actionType:'update' },
+  { ts:'2026-05-22 08:30:45', user:'นางสาวกัญญา ดวงดี (01905)', action:'login_success', entity:'user', entityId:'01905', ip:'192.168.1.105', browser:'Chrome 120 / Windows', actionType:'success' },
+  { ts:'2026-05-21 17:30:00', user:'นางสาวกัญญา ดวงดี (01905)', action:'logout', entity:'user', entityId:'01905', ip:'192.168.1.105', browser:'Chrome 120 / Windows', actionType:'info' },
+];
+
+const emailLogs = [
+  { ts:'2026-05-22 16:38:15', to:'preecha.k@tbkk-demo.local', template:'magic_link', subject:'📬 คำขอใหม่ #OS-202605-0012 รออนุมัติ', reqId:'OS-202605-0012', status:'opened', openTime:'16:40' },
+  { ts:'2026-05-22 16:38:15', to:'thantip.p@tbkk-demo.local', template:'magic_link', subject:'📬 คำขอใหม่ #OS-202605-0012 รออนุมัติ', reqId:'OS-202605-0012', status:'delivered', openTime:'-' },
+  { ts:'2026-05-22 16:30:25', to:'pakin.s@tbkk-demo.local', template:'assignment', subject:'✓ คำขอ #OS-202605-0011 ได้รับการจัดสรร', reqId:'OS-202605-0011', status:'opened', openTime:'16:32' },
+  { ts:'2026-05-22 15:58:14', to:'pakin.s@tbkk-demo.local', template:'checkout_notification', subject:'🚗 รถเริ่มเดินทาง #OS-202605-0010', reqId:'OS-202605-0010', status:'clicked', openTime:'16:00' },
+  { ts:'2026-05-22 14:18:43', to:'-', template:'login_alert', subject:'⚠️ ตรวจพบการ Login ผิดพลาด', reqId:'-', status:'sent', openTime:'-' },
+  { ts:'2026-05-22 13:52:25', to:'kan.j@tbkk-demo.local', template:'password_changed', subject:'🔐 รหัสผ่านถูกเปลี่ยนแล้ว', reqId:'-', status:'opened', openTime:'13:55' },
+  { ts:'2026-05-22 11:20:18', to:'pakin.s@tbkk-demo.local', template:'approval_notification', subject:'✓ คำขอ #VR-202605-0011 ได้รับการอนุมัติ', reqId:'VR-202605-0011', status:'opened', openTime:'11:25' },
+  { ts:'2026-05-22 09:15:00', to:'preecha.k@tbkk-demo.local', template:'magic_link', subject:'📬 คำขอใหม่ #VR-202605-0011', reqId:'VR-202605-0011', status:'clicked', openTime:'11:20' },
+  { ts:'2026-05-22 08:00:00', to:'all-managers@tbkk-demo.local', template:'daily_digest', subject:'📊 รายงานสรุปคำขอประจำวัน', reqId:'-', status:'delivered', openTime:'-' },
+  { ts:'2026-05-21 17:00:12', to:'failed@invalid.com', template:'magic_link', subject:'📬 คำขอใหม่', reqId:'OS-202605-0010', status:'failed', openTime:'❌ Bounced' },
+];
+
+// ============ RENDER ============
+const actionColors = {
+  success: 'bg-emerald-100 text-emerald-700',
+  create: 'bg-blue-100 text-blue-700',
+  update: 'bg-indigo-100 text-indigo-700',
+  error: 'bg-rose-100 text-rose-700',
+  security: 'bg-amber-100 text-amber-700',
+  info: 'bg-slate-100 text-slate-600'
+};
+
+const statusColors = {
+  sent: 'bg-blue-100 text-blue-700',
+  delivered: 'bg-cyan-100 text-cyan-700',
+  opened: 'bg-emerald-100 text-emerald-700',
+  clicked: 'bg-emerald-200 text-emerald-800',
+  failed: 'bg-rose-100 text-rose-700'
+};
+
+// Tab switching
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('tab-active'));
+  b.classList.add('tab-active');
+  document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+  document.querySelector(`[data-page="${b.dataset.tab}"]`)?.classList.remove('hidden');
+}));
+
+// 📥 Export Logs as CSV
+function exportLogs() {
+  if (filteredLogs.length === 0) { alert('⚠ ไม่มีข้อมูล Log ที่จะ Export'); return; }
+  const headers = ['Timestamp','Actor','Action','Entity_ID','IP','Details'];
+  const rows = filteredLogs.map(l => [
+    l.timestamp || '',
+    l.actor || '',
+    l.action || '',
+    l.entity_id || '',
+    l.ip || '',
+    l.details || ''
+  ]);
+  const csv = [headers, ...rows].map(r => r.map(c => `"${(c||'').toString().replace(/"/g,'""')}"`).join(',')).join('\n');
+  // BOM สำหรับให้ Excel อ่านภาษาไทยถูก
+  const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `audit-logs-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  alert(`✓ Export สำเร็จ\n\n📄 ไฟล์: audit-logs-${new Date().toISOString().slice(0,10)}.csv\n📊 จำนวน: ${filteredLogs.length.toLocaleString()} รายการ\n\nเปิดด้วย Excel ได้เลย (ภาษาไทยรองรับ)`);
+}
+
+// 📅 Flatpickr — รูปแบบ วัน/เดือน/ปี (Thai)
+let fpInstance = null;
+function initDatePicker() {
+  if (typeof flatpickr === 'undefined') return;
+  fpInstance = flatpickr('#f-date', {
+    dateFormat: 'd/m/Y',         // แสดง 29/05/2026
+    locale: 'th',                 // Thai locale (วันจันทร์ ฯลฯ)
+    allowInput: true,
+    onChange: () => applyFilters()
+  });
+}
+
+// 🚀 Init — โหลดจาก API + DatePicker
+loadLogsFromAPI();
+initDatePicker();
+// 🔄 Auto-refresh ทุก 30 วินาที
+setInterval(loadLogsFromAPI, 30000);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,66 @@
+[
+    {
+        "name":  "ติดต่อลูกค้า / เจรจาธุรกิจ",
+        "code":  "TT001",
+        "fuel_allowance":  true,
+        "active":  true,
+        "require_approval":  true,
+        "category":  "กิจบริษัท"
+    },
+    {
+        "name":  "อบรม / สัมมนา",
+        "code":  "TT002",
+        "fuel_allowance":  true,
+        "active":  true,
+        "require_approval":  true,
+        "category":  "กิจบริษัท"
+    },
+    {
+        "name":  "ส่งเอกสาร / ส่งสินค้า",
+        "code":  "TT003",
+        "fuel_allowance":  true,
+        "active":  true,
+        "require_approval":  true,
+        "category":  "กิจบริษัท"
+    },
+    {
+        "name":  "ตรวจสอบหน้างาน / โรงงาน",
+        "code":  "TT004",
+        "fuel_allowance":  true,
+        "active":  true,
+        "require_approval":  true,
+        "category":  "กิจบริษัท"
+    },
+    {
+        "name":  "ประชุมหน่วยงานราชการ",
+        "code":  "TT005",
+        "fuel_allowance":  true,
+        "active":  true,
+        "require_approval":  true,
+        "category":  "กิจบริษัท"
+    },
+    {
+        "name":  "งานส่วนตัว / ธุระส่วนตัว",
+        "code":  "TT006",
+        "fuel_allowance":  false,
+        "active":  true,
+        "require_approval":  true,
+        "category":  "กิจส่วนตัว"
+    },
+    {
+        "name":  "พบแพทย์ / โรงพยาบาล",
+        "code":  "TT007",
+        "fuel_allowance":  false,
+        "active":  true,
+        "require_approval":  true,
+        "category":  "กิจส่วนตัว"
+    },
+    {
+        "name":  "งานครอบครัว",
+        "code":  "TT008",
+        "fuel_allowance":  false,
+        "active":  true,
+        "require_approval":  true,
+        "category":  "กิจส่วนตัว"
+    }
+]

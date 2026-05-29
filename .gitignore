@@ -1,0 +1,29 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Temporary files
+*.tmp
+*.bak
+~$*
+
+# Audit logs (sensitive in production — keep for demo)
+# data/audit-logs.json
+
+# Backup of session
+TBKK_SESSION_*
+
+# Node modules (if any added later)
+node_modules/
+
+# Build artifacts
+dist/
+build/

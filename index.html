@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login | VEHICLE SYSTEM — TBKK</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="db.js"></script>
+<style>
+  body { font-family: 'Sarabun', sans-serif; }
+  .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+  .glass { backdrop-filter: blur(20px); background: rgba(255,255,255,0.95); }
+  .role-card { transition: all .25s ease; }
+  .role-card:hover { transform: translateY(-3px); box-shadow: 0 15px 30px -10px rgba(0,0,0,0.25); }
+  .field-error { border-color: #ef4444 !important; background: #fef2f2 !important; }
+  .shake { animation: shake .4s ease; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+  .pin-btn {
+    padding: 0.75rem 0; font-size: 1.5rem; font-weight: 600;
+    background: white; border: 1px solid #e5e7eb; border-radius: 0.75rem;
+    transition: all 0.15s; user-select: none;
+  }
+  .pin-btn:hover { background: #eef2ff; border-color: #6366f1; }
+  .pin-btn:active { transform: scale(0.95); background: #6366f1; color: white; }
+  .pin-btn.pin-action { background: #f1f5f9; font-size: 1rem; }
+  .pin-btn.pin-action:hover { background: #fee2e2; color: #b91c1c; border-color: #fca5a5; }
+  .pin-dot-filled { background: #4338ca !important; transform: scale(1.2); }
+</style>
+</head>
+<body class="gradient-bg min-h-screen">
+
+<div class="min-h-screen flex flex-col">
+  <header class="px-6 py-4 flex items-center justify-between text-white">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded bg-white text-indigo-700 grid place-items-center font-bold text-lg">E</div>
+      <div>
+        <div class="font-bold">VEHICLE SYSTEM</div>
+        <div class="text-xs opacity-80">TBKK (Thailand) Co., Ltd.</div>
+      </div>
+    </div>
+    <div class="text-xs opacity-80">Version 1.0.0</div>
+  </header>
+
+  <main class="flex-1 flex items-center justify-center p-6">
+    <div class="w-full max-w-md">
+      <!-- DEMO Disclaimer Banner -->
+      <div class="mb-6 bg-yellow-100/95 backdrop-blur border-2 border-yellow-400 rounded-2xl p-4 flex items-start gap-3 shadow-lg">
+        <div class="text-3xl">⚠️</div>
+        <div class="flex-1">
+          <div class="font-bold text-yellow-900">DEMO MODE — ข้อมูลทั้งหมดเป็นข้อมูลสมมุติเพื่อสาธิตเท่านั้น</div>
+          <div class="text-sm text-yellow-800 mt-1">รหัสพนักงาน รหัสผ่าน ชื่อ-นามสกุล แผนก อีเมล เบอร์โทร และข้อมูลคำขอทุกรายการเป็นข้อมูลจำลอง <b>ไม่ใช่ข้อมูลจริง</b>ของบริษัท TBKK (Thailand) Co., Ltd. ใช้สำหรับนำเสนอเดโมการพัฒนาระบบเท่านั้น</div>
+        </div>
+      </div>
+
+      <div class="text-center text-white mb-8">
+        <h1 class="text-3xl md:text-4xl font-bold mb-2">ยินดีต้อนรับสู่ระบบ Off-site Request</h1>
+        <p class="opacity-90">เข้าสู่ระบบด้วยรหัสพนักงานของคุณ <span class="px-2 py-0.5 bg-white/20 rounded text-xs ml-2">DEMO</span></p>
+      </div>
+
+      <div>
+        <!-- LOGIN FORM -->
+        <div class="glass rounded-2xl p-7">
+          <h2 class="text-xl font-bold mb-1">🔐 เข้าสู่ระบบ</h2>
+          <p class="text-sm text-slate-500 mb-5">รหัสพนักงาน 5 หลัก + รหัสผ่าน 4 หลัก</p>
+
+          <form id="login-form" class="space-y-4">
+            <div>
+              <label class="text-sm font-medium text-slate-700">รหัสพนักงาน <span class="text-red-500">*</span></label>
+              <input id="emp-id" type="text" maxlength="6" required placeholder="เช่น 01905 / SEC001" autocomplete="username"
+                class="mt-1 w-full border rounded-lg px-3 py-3 text-lg font-mono focus:ring-2 focus:ring-indigo-500 outline-none">
+            </div>
+            <div>
+              <label class="text-sm font-medium text-slate-700">รหัสผ่าน (PIN 4 หลัก) <span class="text-red-500">*</span></label>
+              <div class="relative">
+                <input id="emp-pwd" type="password" maxlength="4" required placeholder="••••" autocomplete="current-password" inputmode="numeric" oninput="updatePinDots()"
+                  class="mt-1 w-full border rounded-lg px-3 py-3 text-2xl font-mono focus:ring-2 focus:ring-indigo-500 outline-none tracking-[1em] text-center bg-slate-50">
+                <button type="button" onclick="togglePwd()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700" id="eye-btn">👁️</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-sm">
+              <label class="flex items-center gap-2"><input type="checkbox" class="text-indigo-600"> จดจำฉันไว้ในเครื่อง</label>
+              <a href="#" class="text-indigo-600 hover:underline">ลืมรหัสผ่าน?</a>
+            </div>
+            <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg transition">เข้าสู่ระบบ →</button>
+            <div id="login-error" class="hidden mt-2 p-2 bg-red-50 border border-red-300 rounded text-sm text-red-700"></div>
+          </form>
+
+          <div class="mt-6 pt-4 border-t text-center text-xs text-slate-500">
+            หากลืมรหัสผ่าน กรุณาติดต่อ EEG/Admin <br>📞 ภายใน 1212 · 📧 eeg@tbkk.co.th
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <footer class="text-center text-white/70 text-xs py-4">
+    © 2026 TBKK (Thailand) Co., Ltd. · Powered by Microsoft Power Apps
+  </footer>
+</div>
+
+<script>
+// ⚠️ All names below are fictitious — created for demo only
+// 🔐 PIN 4 หลัก = 4 ตัวหลังของรหัสพนักงาน (เพื่อให้จำง่ายตอน Demo)
+const ACCOUNTS = {
+  // ===== 🟣 ผู้ดูแลระบบ (Admin) =====
+  '01905': { pwd:'1905', name:'นางสาวกัญญา ดวงดี', initial:'ก', dept:'EEE — Employee Experience Engagement', deptCode:'EEE', email:'kanya.d@tbkk-demo.local', phone:'098-111-2233', role:'EEG/Admin', empType:'admin', approver1:'นายปรีชา ก้องเกียรติ', approver1Email:'preecha.k@tbkk-demo.local', approver2:'นางสาวธารทิพย์ พงษ์ภัทร', approver2Email:'thantip.p@tbkk-demo.local', avatarFrom:'#ec4899', avatarTo:'#a855f7' },
+
+  // ===== 🟠 หัวหน้างาน (Supervisor) =====
+  '00100': { pwd:'0100', name:'นายปรีชา ก้องเกียรติ', initial:'ป', dept:'EEE', deptCode:'EEE', email:'preecha.k@tbkk-demo.local', phone:'098-666-7788', role:'Supervisor', empType:'supervisor', avatarFrom:'#f97316', avatarTo:'#ef4444' },
+  '00101': { pwd:'0101', name:'นางสาวธารทิพย์ พงษ์ภัทร', initial:'ธ', dept:'EEE', deptCode:'EEE', email:'thantip.p@tbkk-demo.local', phone:'087-111-2233', role:'Supervisor', empType:'supervisor', avatarFrom:'#f97316', avatarTo:'#ef4444' },
+  '00200': { pwd:'0200', name:'นายอภิชาติ รัตนกุล', initial:'อ', dept:'HR', deptCode:'HR', email:'apichat.r@tbkk-demo.local', phone:'089-333-4455', role:'Supervisor', empType:'supervisor', avatarFrom:'#f97316', avatarTo:'#ef4444' },
+  '00300': { pwd:'0300', name:'นายภาณุพงศ์ วิทยากร', initial:'ภ', dept:'IT', deptCode:'IT', email:'phanupong.w@tbkk-demo.local', phone:'089-777-8899', role:'Supervisor', empType:'supervisor', avatarFrom:'#f97316', avatarTo:'#ef4444' },
+  '00500': { pwd:'0500', name:'นางสาวสุมาลี ดวงแก้ว', initial:'ส', dept:'MKT', deptCode:'MKT', email:'sumalee.d@tbkk-demo.local', phone:'082-111-2233', role:'Supervisor', empType:'supervisor', avatarFrom:'#f97316', avatarTo:'#ef4444' },
+  '00600': { pwd:'0600', name:'นางสาวรัตนา เพ็ชรกระจ่าง', initial:'ร', dept:'ACC', deptCode:'ACC', email:'rattana.p@tbkk-demo.local', phone:'084-333-4455', role:'Supervisor', empType:'supervisor', avatarFrom:'#f97316', avatarTo:'#ef4444' },
+
+  // ===== 🔵 พนักงานประจำ (Regular Employee) =====
+  '00309': { pwd:'0309', name:'นางสาวพิมพ์ใจ เจริญสุข', initial:'พ', dept:'EEE', deptCode:'EEE', email:'pimjai.c@tbkk-demo.local', phone:'094-333-4455', role:'Employee', empType:'regular', approver1:'นายปรีชา ก้องเกียรติ', approver1Email:'preecha.k@tbkk-demo.local', approver2:'นางสาวธารทิพย์ พงษ์ภัทร', approver2Email:'thantip.p@tbkk-demo.local', avatarFrom:'#3b82f6', avatarTo:'#06b6d4' },
+  '00400': { pwd:'0400', name:'นายสุรชัย วงศ์ทอง', initial:'ส', dept:'EEE', deptCode:'EEE', email:'surachai.w@tbkk-demo.local', phone:'089-555-6677', role:'Employee', empType:'regular', approver1:'นายปรีชา ก้องเกียรติ', approver1Email:'preecha.k@tbkk-demo.local', approver2:'นางสาวธารทิพย์ พงษ์ภัทร', approver2Email:'thantip.p@tbkk-demo.local', avatarFrom:'#3b82f6', avatarTo:'#06b6d4' },
+  '00701': { pwd:'0701', name:'นางสาวกานต์ ใจงาม', initial:'ก', dept:'HR', deptCode:'HR', email:'kan.j@tbkk-demo.local', phone:'081-444-5566', role:'Employee', empType:'regular', approver1:'นายอภิชาติ รัตนกุล', approver1Email:'apichat.r@tbkk-demo.local', approver2:'นางวันเพ็ญ สุขสมบูรณ์', approver2Email:'wanpen.s@tbkk-demo.local', avatarFrom:'#10b981', avatarTo:'#14b8a6' },
+  '00702': { pwd:'0702', name:'นายวีระชัย สมประสงค์', initial:'ว', dept:'HR', deptCode:'HR', email:'weerachai.s@tbkk-demo.local', phone:'082-666-7788', role:'Employee', empType:'regular', approver1:'นายอภิชาติ รัตนกุล', approver1Email:'apichat.r@tbkk-demo.local', approver2:'นางวันเพ็ญ สุขสมบูรณ์', approver2Email:'wanpen.s@tbkk-demo.local', avatarFrom:'#10b981', avatarTo:'#14b8a6' },
+  '00832': { pwd:'0832', name:'นายธิติ ศักดิ์สิทธิ์', initial:'ธ', dept:'IT', deptCode:'IT', email:'thiti.s@tbkk-demo.local', phone:'085-555-6677', role:'Employee', empType:'regular', approver1:'นายภาณุพงศ์ วิทยากร', approver1Email:'phanupong.w@tbkk-demo.local', approver2:'นางสาวจินตนา รุ่งโรจน์', approver2Email:'jintana.r@tbkk-demo.local', avatarFrom:'#8b5cf6', avatarTo:'#d946ef' },
+  '00833': { pwd:'0833', name:'นางสาวมยุรี สายพิณ', initial:'ม', dept:'IT', deptCode:'IT', email:'mayuri.s@tbkk-demo.local', phone:'086-888-9900', role:'Employee', empType:'regular', approver1:'นายภาณุพงศ์ วิทยากร', approver1Email:'phanupong.w@tbkk-demo.local', approver2:'นางสาวจินตนา รุ่งโรจน์', approver2Email:'jintana.r@tbkk-demo.local', avatarFrom:'#8b5cf6', avatarTo:'#d946ef' },
+
+  // ===== 🟢 เด็กฝึกงาน / สหกิจศึกษา (Intern) =====
+  'SD553': { pwd:'5530', name:'นายภาคิน สุวรรณ', initial:'ภ', dept:'EEE', deptCode:'EEE', email:'pakin.s@tbkk-demo.local', phone:'089-222-3344', role:'Intern', empType:'intern', school:'ม.ศรีปทุม', period:'ภาคเรียน 2/2569', approver1:'นายปรีชา ก้องเกียรติ', approver1Email:'preecha.k@tbkk-demo.local', approver2:'นางสาวธารทิพย์ พงษ์ภัทร', approver2Email:'thantip.p@tbkk-demo.local', avatarFrom:'#10b981', avatarTo:'#14b8a6' },
+  'IN001': { pwd:'1001', name:'นางสาวปริยา รัตนชัย', initial:'ป', dept:'IT', deptCode:'IT', email:'priya.r@tbkk-demo.local', phone:'089-001-0001', role:'Intern', empType:'intern', school:'ม.ศรีปทุม', period:'ภาคเรียน 2/2569', approver1:'นายภาณุพงศ์ วิทยากร', approver1Email:'phanupong.w@tbkk-demo.local', approver2:'นางสาวจินตนา รุ่งโรจน์', approver2Email:'jintana.r@tbkk-demo.local', avatarFrom:'#10b981', avatarTo:'#14b8a6' },
+  'IN002': { pwd:'1002', name:'นายเอกชัย สังข์ทอง', initial:'อ', dept:'EEE', deptCode:'EEE', email:'ekachai.s@tbkk-demo.local', phone:'089-002-0002', role:'Intern', empType:'intern', school:'ม.บูรพา', period:'ภาคเรียน 2/2569', approver1:'นายปรีชา ก้องเกียรติ', approver1Email:'preecha.k@tbkk-demo.local', approver2:'นางสาวธารทิพย์ พงษ์ภัทร', approver2Email:'thantip.p@tbkk-demo.local', avatarFrom:'#10b981', avatarTo:'#14b8a6' },
+  'IN003': { pwd:'1003', name:'นางสาววรรณภา ใจดี', initial:'ว', dept:'HR', deptCode:'HR', email:'wannapa.j@tbkk-demo.local', phone:'089-003-0003', role:'Intern', empType:'intern', school:'ม.ขอนแก่น', period:'ภาคฤดูร้อน 2569', approver1:'นายอภิชาติ รัตนกุล', approver1Email:'apichat.r@tbkk-demo.local', approver2:'นางวันเพ็ญ สุขสมบูรณ์', approver2Email:'wanpen.s@tbkk-demo.local', avatarFrom:'#10b981', avatarTo:'#14b8a6' },
+  'IN004': { pwd:'1004', name:'นายธนภัทร สวัสดี', initial:'ธ', dept:'IT', deptCode:'IT', email:'thanapat.s@tbkk-demo.local', phone:'089-004-0004', role:'Intern', empType:'intern', school:'ม.ศรีปทุม', period:'ภาคเรียน 2/2569', approver1:'นายภาณุพงศ์ วิทยากร', approver1Email:'phanupong.w@tbkk-demo.local', approver2:'นางสาวจินตนา รุ่งโรจน์', approver2Email:'jintana.r@tbkk-demo.local', avatarFrom:'#10b981', avatarTo:'#14b8a6' },
+  'IN005': { pwd:'1005', name:'นางสาวรินรดา อนันต์ชัย', initial:'ร', dept:'MKT', deptCode:'MKT', email:'rinrada.a@tbkk-demo.local', phone:'089-005-0005', role:'Intern', empType:'intern', school:'ม.เกษตรศาสตร์', period:'ภาคฤดูร้อน 2569', approver1:'นางสาวสุมาลี ดวงแก้ว', approver1Email:'sumalee.d@tbkk-demo.local', avatarFrom:'#10b981', avatarTo:'#14b8a6' }
+};
+
+// Persist database for employee.html to lookup
+localStorage.setItem('TBKK_ACCOUNTS', JSON.stringify(ACCOUNTS));
+
+function togglePwd() {
+  const inp = document.getElementById('emp-pwd');
+  const btn = document.getElementById('eye-btn');
+  if (inp.type === 'password') { inp.type = 'text'; btn.textContent = '🙈'; }
+  else { inp.type = 'password'; btn.textContent = '👁️'; }
+}
+
+// ===== PIN Keypad =====
+function updatePinDots() {
+  const pwd = document.getElementById('emp-pwd').value;
+  const dots = document.querySelectorAll('#pin-dots span');
+  dots.forEach((d, i) => {
+    if (i < pwd.length) d.classList.add('pin-dot-filled');
+    else d.classList.remove('pin-dot-filled');
+  });
+}
+function pinPress(n) {
+  const inp = document.getElementById('emp-pwd');
+  if (inp.value.length >= 4) return;
+  inp.value += n;
+  updatePinDots();
+  // Auto submit when 4 digits + empId filled
+  if (inp.value.length === 4 && document.getElementById('emp-id').value.length >= 5) {
+    setTimeout(() => document.getElementById('login-form').requestSubmit(), 200);
+  }
+}
+function pinBackspace() {
+  const inp = document.getElementById('emp-pwd');
+  inp.value = inp.value.slice(0, -1);
+  updatePinDots();
+}
+function pinClear() {
+  document.getElementById('emp-pwd').value = '';
+  updatePinDots();
+}
+
+// Keyboard support — กดแป้นพิมพ์ 0-9 ก็ได้ (เฉพาะเมื่อ focus ไม่ได้อยู่ช่อง input ใดๆ)
+document.addEventListener('keydown', (e) => {
+  // Skip if user is typing in any input field
+  const tag = e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.key >= '0' && e.key <= '9') { pinPress(e.key); e.preventDefault(); }
+  else if (e.key === 'Backspace') { pinBackspace(); e.preventDefault(); }
+});
+
+function quickLogin(id, pwd) {
+  document.getElementById('emp-id').value = id;
+  document.getElementById('emp-pwd').value = pwd;
+  document.getElementById('login-form').requestSubmit();
+}
+
+function showErr(msg) {
+  const el = document.getElementById('login-error');
+  el.classList.remove('hidden');
+  el.textContent = '⚠ ' + msg;
+  const form = document.getElementById('login-form');
+  form.classList.add('shake');
+  setTimeout(() => form.classList.remove('shake'), 400);
+}
+
+document.getElementById('login-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = document.getElementById('emp-id').value.trim().toUpperCase();
+  const pwd = document.getElementById('emp-pwd').value;
+  const empIdInp = document.getElementById('emp-id');
+  const empPwdInp = document.getElementById('emp-pwd');
+  empIdInp.classList.remove('field-error');
+  empPwdInp.classList.remove('field-error');
+
+  if (id.length < 5 || id.length > 6) { empIdInp.classList.add('field-error'); showErr('รหัสพนักงานต้อง 5-6 หลัก'); return; }
+  if (pwd.length !== 4) { empPwdInp.classList.add('field-error'); showErr('รหัสผ่านต้อง 4 หลัก (PIN)'); return; }
+
+  // 🌐 ดึงข้อมูลพนักงานจาก API (data/employees.json)
+  let emp;
+  try {
+    console.log('📡 GET /api/employees/' + id);
+    emp = await DB.get('employees', id);
+  } catch (err) {
+    showErr('❌ เชื่อมต่อ API ไม่ได้: ' + err.message);
+    return;
+  }
+  // 🛡️ ถ้าไม่พบในตาราง employees ลองตาราง security-guards (สำหรับ รปภ.)
+  if (!emp) {
+    try {
+      console.log('📡 GET /api/security-guards/' + id);
+      const guard = await DB.get('security-guards', id);
+      if (guard) {
+        if (guard.pwd !== pwd) { empPwdInp.classList.add('field-error'); showErr('รหัสผ่านไม่ถูกต้อง'); return; }
+        if (!guard.active) { showErr('บัญชีนี้ถูกระงับ (active: false)'); return; }
+        const session = {
+          ...guard,
+          role: 'Security',
+          type: 'security',
+          loginAt: new Date().toISOString(),
+          source: 'security-guards'
+        };
+        localStorage.setItem('TBKK_SESSION', JSON.stringify(session));
+        location.href = 'security.html';
+        return;
+      }
+    } catch (e) { console.warn('Security lookup failed', e); }
+  }
+  if (!emp) {
+    empIdInp.classList.add('field-error');
+    // Fallback to hardcoded ACCOUNTS if API has no data
+    const acc = ACCOUNTS[id];
+    if (!acc) { showErr('ไม่พบรหัสพนักงาน ' + id); return; }
+    if (acc.pwd !== pwd) { empPwdInp.classList.add('field-error'); showErr('รหัสผ่านไม่ถูกต้อง'); return; }
+    const session = { id, ...acc, loginAt: new Date().toISOString(), source: 'fallback' };
+    localStorage.setItem('TBKK_SESSION', JSON.stringify(session));
+    location.href = acc.role === 'Supervisor' ? 'supervisor.html' : 'employee.html';
+    return;
+  }
+  if (emp.pwd !== pwd) { empPwdInp.classList.add('field-error'); showErr('รหัสผ่านไม่ถูกต้อง'); return; }
+
+  // Success — Write audit log to API
+  try {
+    await DB.add('audit-logs', {
+      timestamp: new Date().toISOString(),
+      action: 'login_success',
+      actor: emp.id,
+      actor_name: emp.name,
+      ip: 'client',
+      ua: navigator.userAgent.slice(0, 80)
+    });
+    console.log('✓ Audit log written');
+  } catch(e) { console.warn('Could not write audit log:', e); }
+
+  // Build session with combined data (API + hardcoded approver info)
+  const acc = ACCOUNTS[id] || {};
+  const session = {
+    ...acc,                        // fallback values
+    ...emp,                        // API data (name, role, dept, etc.)
+    id: emp.id,
+    loginAt: new Date().toISOString(),
+    source: 'api'                  // mark as loaded from API
+  };
+  localStorage.setItem('TBKK_SESSION', JSON.stringify(session));
+
+  // Redirect by role
+  const role = emp.role || acc.role;
+  const dest = role === 'Supervisor' ? 'supervisor.html' :
+               role === 'EEG/Admin' || role === 'EEG-Admin' ? 'master.html' :
+               role === 'Security' ? 'security.html' :
+               'employee.html';
+  location.href = dest;
+});
+
+// Auto-restore if already logged in
+window.addEventListener('DOMContentLoaded', () => {
+  const session = localStorage.getItem('TBKK_SESSION');
+  if (session) {
+    try {
+      const s = JSON.parse(session);
+      document.getElementById('emp-id').value = s.id;
+    } catch(e) {}
+  }
+});
+</script>
+
+</body>
+</html>

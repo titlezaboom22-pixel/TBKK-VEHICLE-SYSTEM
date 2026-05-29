@@ -1,0 +1,50 @@
+[
+    {
+        "name_th":  "แผนกประสบการณ์พนักงาน",
+        "code":  "DPT001",
+        "name_en":  "Employee Experience Engagement",
+        "short":  "EEE",
+        "active":  true,
+        "head_employee_id":  "00100"
+    },
+    {
+        "name_th":  "แผนกทรัพยากรบุคคล",
+        "code":  "DPT002",
+        "name_en":  "Human Resources",
+        "short":  "HR",
+        "active":  true,
+        "head_employee_id":  "00200"
+    },
+    {
+        "name_th":  "แผนกเทคโนโลยีสารสนเทศ",
+        "code":  "DPT003",
+        "name_en":  "Information Technology",
+        "short":  "IT",
+        "active":  true,
+        "head_employee_id":  "00300"
+    },
+    {
+        "name_th":  "แผนกการตลาด",
+        "code":  "DPT004",
+        "name_en":  "Marketing",
+        "short":  "MKT",
+        "active":  true,
+        "head_employee_id":  "00500"
+    },
+    {
+        "name_th":  "แผนกบัญชี",
+        "code":  "DPT005",
+        "name_en":  "Accounting",
+        "short":  "ACC",
+        "active":  true,
+        "head_employee_id":  "00600"
+    },
+    {
+        "name_th":  "แผนกผลิต",
+        "code":  "DPT006",
+        "name_en":  "Production",
+        "short":  "PRD",
+        "active":  true,
+        "head_employee_id":  "00700"
+    }
+]
