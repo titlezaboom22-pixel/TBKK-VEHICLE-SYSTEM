@@ -1,0 +1,24 @@
+﻿sup1,id,type,role,dept,position,name,pwd,phone,email,school,period
+นายปรีชา ก้องเกียรติ,01905,admin,EEG/Admin,EEE,Admin ดูแลระบบ (Super Admin),นางสาวกัญญา ดวงดี,1905,098-111-2233,kanya.d@tbkk-demo.local,,
+-,00100,supervisor,Supervisor,EEE,หัวหน้าแผนก,นายปรีชา ก้องเกียรติ,0100,098-666-7788,preecha.k@tbkk-demo.local,,
+-,00101,supervisor,Supervisor,EEE,ผู้จัดการ,นางสาวธารทิพย์ พงษ์ภัทร,0101,087-111-2233,thantip.p@tbkk-demo.local,,
+-,00200,supervisor,Supervisor,HR,หัวหน้าแผนก,นายอภิชาติ รัตนกุล,0200,089-333-4455,apichat.r@tbkk-demo.local,,
+-,00300,supervisor,Supervisor,IT,หัวหน้าแผนก,นายภาณุพงศ์ วิทยากร,0300,089-777-8899,phanupong.w@tbkk-demo.local,,
+-,00500,supervisor,Supervisor,MKT,หัวหน้าแผนก,นางสาวสุมาลี ดวงแก้ว,0500,082-111-2233,sumalee.d@tbkk-demo.local,,
+-,00600,supervisor,Supervisor,ACC,หัวหน้าแผนก,นางสาวรัตนา เพ็ชรกระจ่าง,0600,084-333-4455,rattana.p@tbkk-demo.local,,
+นายปรีชา ก้องเกียรติ,00309,regular,Employee,EEE,เจ้าหน้าที่,นางสาวพิมพ์ใจ เจริญสุข,0309,094-333-4455,pimjai.c@tbkk-demo.local,,
+นายปรีชา ก้องเกียรติ,00400,regular,Employee,EEE,เจ้าหน้าที่,นายสุรชัย วงศ์ทอง,0400,089-555-6677,surachai.w@tbkk-demo.local,,
+นางสาวกัญญา ดวงดี,01906,eeg,EEG/Admin,EEE,เจ้าหน้าที่จัดสรรยานพาหนะ,นายชวิน สุทธิพงษ์,1906,091-222-3344,chawin.s@tbkk-demo.local,,
+นางสาวกัญญา ดวงดี,01907,eeg,EEG/Admin,EEE,เจ้าหน้าที่จัดสรรยานพาหนะ,นางสาวพรไพลิน ธนะกุล,1907,092-444-5566,pornpailin.t@tbkk-demo.local,,
+นางสาวกัญญา ดวงดี,01908,eeg,EEG/Admin,EEE,เจ้าหน้าที่จัดสรรยานพาหนะ,นายอนุชา ภูริชา,1908,093-666-7788,anucha.p@tbkk-demo.local,,
+นางสาวกัญญา ดวงดี,01909,eeg,EEG/Admin,EEE,หัวหน้าทีมจัดรถ,นางสาวศิรประภา จันทร์เพ็ญ,1909,094-888-9900,siraprapha.j@tbkk-demo.local,,
+นายอภิชาติ รัตนกุล,00701,regular,Employee,HR,เจ้าหน้าที่,นางสาวกานต์ ใจงาม,0701,081-444-5566,kan.j@tbkk-demo.local,,
+นายอภิชาติ รัตนกุล,00702,regular,Employee,HR,เจ้าหน้าที่อาวุโส,นายวีระชัย สมประสงค์,0702,082-666-7788,weerachai.s@tbkk-demo.local,,
+นายภาณุพงศ์ วิทยากร,00832,regular,Employee,IT,นักพัฒนา,นายธิติ ศักดิ์สิทธิ์,0832,085-555-6677,thiti.s@tbkk-demo.local,,
+นายภาณุพงศ์ วิทยากร,00833,regular,Employee,IT,นักพัฒนา,นางสาวมยุรี สายพิณ,0833,086-888-9900,mayuri.s@tbkk-demo.local,,
+นายปรีชา ก้องเกียรติ,SD553,intern,Intern,EEE,นักศึกษาสหกิจ,นายภาคิน สุวรรณ,5530,089-222-3344,pakin.s@tbkk-demo.local,ม.ศรีปทุม,ภาคเรียน 2/2569
+นายภาณุพงศ์ วิทยากร,IN001,intern,Intern,IT,นักศึกษาฝึกงาน,นางสาวปริยา รัตนชัย,1001,089-001-0001,priya.r@tbkk-demo.local,ม.ศรีปทุม,ภาคเรียน 2/2569
+นายปรีชา ก้องเกียรติ,IN002,intern,Intern,EEE,นักศึกษาสหกิจ,นายเอกชัย สังข์ทอง,1002,089-002-0002,ekachai.s@tbkk-demo.local,ม.บูรพา,ภาคเรียน 2/2569
+นายอภิชาติ รัตนกุล,IN003,intern,Intern,HR,นักศึกษาฝึกงาน,นางสาววรรณภา ใจดี,1003,089-003-0003,wannapa.j@tbkk-demo.local,ม.ขอนแก่น,ภาคฤดูร้อน 2569
+นายภาณุพงศ์ วิทยากร,IN004,intern,Intern,IT,นักศึกษาสหกิจ,นายธนภัทร สวัสดี,1004,089-004-0004,thanapat.s@tbkk-demo.local,ม.ศรีปทุม,ภาคเรียน 2/2569
+นางสาวสุมาลี ดวงแก้ว,IN005,intern,Intern,MKT,นักศึกษาฝึกงาน,นางสาวรินรดา อนันต์ชัย,1005,089-005-0005,rinrada.a@tbkk-demo.local,ม.เกษตรศาสตร์,ภาคฤดูร้อน 2569

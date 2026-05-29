@@ -1,0 +1,9 @@
+﻿name,code,fuel_allowance,active,require_approval,category
+ติดต่อลูกค้า / เจรจาธุรกิจ,TT001,True,True,True,กิจบริษัท
+อบรม / สัมมนา,TT002,True,True,True,กิจบริษัท
+ส่งเอกสาร / ส่งสินค้า,TT003,True,True,True,กิจบริษัท
+ตรวจสอบหน้างาน / โรงงาน,TT004,True,True,True,กิจบริษัท
+ประชุมหน่วยงานราชการ,TT005,True,True,True,กิจบริษัท
+งานส่วนตัว / ธุระส่วนตัว,TT006,False,True,True,กิจส่วนตัว
+พบแพทย์ / โรงพยาบาล,TT007,False,True,True,กิจส่วนตัว
+งานครอบครัว,TT008,False,True,True,กิจส่วนตัว

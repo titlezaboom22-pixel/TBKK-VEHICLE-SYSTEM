@@ -1,0 +1,7 @@
+﻿name_th,code,name_en,short,active,head_employee_id
+แผนกประสบการณ์พนักงาน,DPT001,Employee Experience Engagement,EEE,True,00100
+แผนกทรัพยากรบุคคล,DPT002,Human Resources,HR,True,00200
+แผนกเทคโนโลยีสารสนเทศ,DPT003,Information Technology,IT,True,00300
+แผนกการตลาด,DPT004,Marketing,MKT,True,00500
+แผนกบัญชี,DPT005,Accounting,ACC,True,00600
+แผนกผลิต,DPT006,Production,PRD,True,00700

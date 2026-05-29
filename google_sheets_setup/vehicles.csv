@@ -1,0 +1,11 @@
+﻿total_mileage,typeCode,color,brand,seats,plate,province,code,status
+45231,VT004,เทา,MITSUBISHI Xpander,7,9กง-4153,ชลบุรี,V001,พร้อมใช้
+67890,VT002,ขาว,MITSUBISHI Triton,5,ผจ-2452,ชลบุรี,V002,พร้อมใช้
+89012,VT002,ดำ,ISUZU D-Max,5,ขถ-7100,ชลบุรี,V003,กำลังใช้งาน
+34567,VT004,น้ำเงิน,ISUZU MU-X,7,ฉม-3748,ระยอง,V004,พร้อมใช้
+123456,VT003,ขาว,TOYOTA Commuter,12,ผง-3102,ชลบุรี,V005,พร้อมใช้
+98765,VT003,เงิน,TOYOTA Hiace,12,ขฉ-6388,กรุงเทพมหานคร,V006,พร้อมใช้
+156789,VT002,แดง,MITSUBISHI Triton,5,กพ-2272,กรุงเทพมหานคร,V007,แจ้งซ่อม
+45000,VT002,ขาว,MITSUBISHI Triton,5,ขย-4625,ชลบุรี,V008,พร้อมใช้
+78901,VT002,เทา,MITSUBISHI Triton,5,มจ-2452,สมุทรปราการ,V009,พร้อมใช้
+23456,VT001,ขาว,TOYOTA Corolla,5,9กง-4154,ชลบุรี,V010,พร้อมใช้
